@@ -210,10 +210,19 @@ API (all ADMIN-checked): `GET /api/admin/codes`, `POST
 A person who kept the code's password has the same password on their
 account. If a released code were handed to someone else, that person
 could log into the previous owner's account by email. This is
-accepted because codes are never re-issued to another person. The
-release dialog says so ("Only release a code so the same person can
-claim it again."). If that rule ever changes, release must set a new
-code password first.
+accepted because codes are never re-issued to another person. If that
+rule ever changes, release must set a new code password first.
+
+Re-claiming a released code always creates a **new** account (codes are
+never attached to an existing one, and the old email is already taken),
+so release is for undoing a mistake. The release dialog says exactly
+that (amended after the final review; the earlier copy promised "the
+same person can claim it again", which can't work):
+
+> `<email>` will no longer be able to log in with this code. Their email
+> login keeps working. The code becomes unused, and claiming it again
+> creates a new account with a different email. Release a code only to
+> undo a mistake, never to give it to someone else.
 
 ### Rate limit
 
@@ -232,7 +241,14 @@ hospital department) isn't locked out by each other's typos:
 - When either limit is hit, the attempt gets `429` (or the login
   error) **without checking the pair**: "Too many attempts. Try again
   in N minutes."
-- Successful attempts are not recorded and don't reset the counters.
+- Successful attempts are not kept and don't reset the counters.
+- Each attempt is written **before** its password check and counted
+  including itself; a correct password then deletes it, and a refused
+  (limited) attempt deletes it too. So parallel guesses see each other
+  and can't all slip under the limit (amended after the final review).
+- A miss (unknown, unclaimed or released code) is compared against a
+  fixed dummy bcrypt hash, so it takes as long as a wrong password and
+  response time doesn't reveal which codes exist.
 - `CodeAttempt` therefore stores `ip` and `code` (normalized), with
   indexes on `[ip, createdAt]` and `[code, createdAt]`.
 - One small module (`src/lib/rateLimit.ts`), unit-tested with an
