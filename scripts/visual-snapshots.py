@@ -86,7 +86,7 @@ def guard_writes(route, request):
 
 def log_in(page, creds):
     page.goto(f"{BASE}/login")
-    page.get_by_label("Email").fill(creds[0])
+    page.get_by_label("Email or code").fill(creds[0])
     page.get_by_label("Password").fill(creds[1])
     page.get_by_role("button", name="Log in").click()
     page.wait_for_url(lambda url: "/login" not in url, timeout=15000)

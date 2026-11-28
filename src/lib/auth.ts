@@ -1,6 +1,7 @@
 import { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { verifyCredentials } from '@/lib/credentials'
+import { clientIp } from '@/lib/accessCodes/rateLimit'
 
 export const authOptions: NextAuthOptions = {
   session: { strategy: 'jwt' },
@@ -8,13 +9,15 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: 'Credentials',
       credentials: {
-        email: { label: 'Email', type: 'email' },
+        identifier: { label: 'Email or code', type: 'text' },
         password: { label: 'Password', type: 'password' },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) return null
-        const user = await verifyCredentials(credentials.email, credentials.password)
-        return user
+      // a thrown RATE_LIMITED:<minutes> reaches the form as signIn's result.error
+      async authorize(credentials, req) {
+        if (!credentials?.identifier || !credentials?.password) return null
+        const forwardedFor = req.headers?.['x-forwarded-for']
+        const ip = clientIp(Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor)
+        return verifyCredentials(credentials.identifier, credentials.password, ip)
       },
     }),
   ],

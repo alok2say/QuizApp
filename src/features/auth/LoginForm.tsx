@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { withCallbackUrl } from '@/lib/safeRedirect'
+import { limitedMessage, MESSAGES } from '@/lib/accessCodes/messages'
 import Link from 'next/link'
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -16,7 +17,7 @@ import { Page } from '@/ui'
 // callbackUrl arrives already sanitized by the server page
 export function LoginForm({ callbackUrl, justCreated }: { callbackUrl: string; justCreated: boolean }) {
   const router = useRouter()
-  const [email, setEmail] = useState('')
+  const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -27,7 +28,7 @@ export function LoginForm({ callbackUrl, justCreated }: { callbackUrl: string; j
     setSubmitting(true)
 
     const result = await signIn('credentials', {
-      email,
+      identifier,
       password,
       redirect: false,
     })
@@ -35,7 +36,8 @@ export function LoginForm({ callbackUrl, justCreated }: { callbackUrl: string; j
     setSubmitting(false)
 
     if (result?.error) {
-      setError("That email and password don't match. Try again or create an account.")
+      const limited = result.error.match(/^RATE_LIMITED:(\d+)$/)
+      setError(limited ? limitedMessage(Number(limited[1])) : MESSAGES.loginFailed)
       return
     }
 
@@ -63,14 +65,16 @@ export function LoginForm({ callbackUrl, justCreated }: { callbackUrl: string; j
           <form onSubmit={handleSubmit}>
             <FieldGroup>
               <Field>
-                <FieldLabel htmlFor="login-email">Email</FieldLabel>
+                <FieldLabel htmlFor="login-identifier">Email or code</FieldLabel>
                 <Input
-                  id="login-email"
-                  type="email"
-                  autoComplete="email"
+                  id="login-identifier"
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
                 />
               </Field>
               <Field>
