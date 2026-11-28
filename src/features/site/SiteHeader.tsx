@@ -16,7 +16,12 @@ export function SiteHeader({ user }: { user: { role: 'USER' | 'ADMIN' } | null }
           <NavLink href="/">Home</NavLink>
           <NavLink href="/library">PG Book Club</NavLink>
           <NavLink href="/quizzes">Quiz</NavLink>
-          {user?.role === 'ADMIN' && <NavLink href="/admin/quizzes">Admin</NavLink>}
+          {user?.role === 'ADMIN' && (
+            <>
+              <NavLink href="/admin/quizzes">Admin</NavLink>
+              <NavLink href="/admin/codes">Codes</NavLink>
+            </>
+          )}
           {user ? (
             <SignOutButton />
           ) : (
