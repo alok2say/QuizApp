@@ -98,7 +98,13 @@ export function SignupForm({ callbackUrl }: { callbackUrl: string }) {
             </FieldGroup>
           </form>
         </CardContent>
-        <CardFooter className="justify-center text-muted-foreground">
+        <CardFooter className="flex-col gap-2 text-center text-muted-foreground">
+          <p>
+            Have an access code?{' '}
+            <Link className="text-foreground underline underline-offset-4" href={withCallbackUrl('/signup/code', callbackUrl)}>
+              Sign up with your code
+            </Link>
+          </p>
           <p>
             Already have an account?{' '}
             <Link className="text-foreground underline underline-offset-4" href={withCallbackUrl('/login', callbackUrl)}>
