@@ -1,8 +1,8 @@
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
-import { hashPassword, verifyPassword } from '@/lib/password'
+import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from '@/lib/password'
 import { normalizeCode } from './codes'
-import { checkRateLimit, recordFailure } from './rateLimit'
+import { beginAttempt } from './rateLimit'
 
 export type CheckResult =
   | { status: 'ok'; codeId: string }
@@ -19,16 +19,17 @@ export async function checkCode({ code, password, ip }: { code: string; password
   const normalized = normalizeCode(code)
 
   // when limited, don't even look at the pair
-  const limit = await checkRateLimit({ ip, code: normalized })
-  if (limit.limited) return { status: 'limited', retryAfterMinutes: limit.retryAfterMinutes }
+  const attempt = await beginAttempt({ ip, code: normalized })
+  if (attempt.limited) return { status: 'limited', retryAfterMinutes: attempt.retryAfterMinutes }
 
   const accessCode = await prisma.accessCode.findUnique({ where: { code: normalized } })
-  // unknown code and wrong password look the same, so codes can't be probed
-  if (!accessCode || !(await verifyPassword(password, accessCode.passwordHash))) {
-    await recordFailure({ ip, code: normalized })
-    return { status: 'mismatch' }
-  }
+  // unknown code and wrong password look the same, in the reply and in the
+  // time taken (an unknown code is compared against a dummy hash)
+  const matches = await verifyPassword(password, accessCode?.passwordHash ?? DUMMY_PASSWORD_HASH)
+  if (!accessCode || !matches) return { status: 'mismatch' }
 
+  // the right password is not a failure, whatever happens next
+  await attempt.succeed()
   // safe to say: the caller has proven they hold the password
   if (accessCode.claimedByUserId) return { status: 'claimed' }
   return { status: 'ok', codeId: accessCode.id }

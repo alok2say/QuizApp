@@ -12,21 +12,24 @@ vi.mock('@/lib/prisma', () => ({
   },
 }))
 vi.mock('@/lib/password', () => ({
+  DUMMY_PASSWORD_HASH: 'dummy-hash',
   verifyPassword: vi.fn(),
   hashPassword: vi.fn(async (plain: string) => `hash(${plain})`),
 }))
-vi.mock('./rateLimit', () => ({ checkRateLimit: vi.fn(), recordFailure: vi.fn() }))
+vi.mock('./rateLimit', () => ({ beginAttempt: vi.fn() }))
 
 import { prisma } from '@/lib/prisma'
 import { verifyPassword } from '@/lib/password'
-import { checkRateLimit, recordFailure } from './rateLimit'
+import { beginAttempt } from './rateLimit'
 
 const unclaimed = { id: 'code1', code: 'ABC123', passwordHash: 'h', claimedByUserId: null }
 const ip = '1.1.1.1'
+// succeed() = "not a failure": the attempt row is removed
+const succeed = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
-  vi.mocked(checkRateLimit).mockResolvedValue({ limited: false })
+  vi.mocked(beginAttempt).mockResolvedValue({ limited: false, succeed })
   vi.mocked(prisma.$transaction).mockImplementation((async (fn: (t: typeof tx) => unknown) => fn(tx)) as never)
 })
 
@@ -38,36 +41,46 @@ describe('checkCode', () => {
   })
 
   test('when limited, does not look at the pair', async () => {
-    vi.mocked(checkRateLimit).mockResolvedValue({ limited: true, retryAfterMinutes: 5 })
+    vi.mocked(beginAttempt).mockResolvedValue({ limited: true, retryAfterMinutes: 5 })
     expect(await checkCode({ code: 'abc123', password: 'pw', ip })).toEqual({ status: 'limited', retryAfterMinutes: 5 })
+    expect(beginAttempt).toHaveBeenCalledWith({ ip, code: 'ABC123' })
     expect(prisma.accessCode.findUnique).not.toHaveBeenCalled()
     expect(verifyPassword).not.toHaveBeenCalled()
   })
 
-  test('an unknown code is a mismatch and a recorded failure', async () => {
+  test('an unknown code is a mismatch that stays a failure', async () => {
     vi.mocked(prisma.accessCode.findUnique).mockResolvedValue(null)
+    vi.mocked(verifyPassword).mockResolvedValue(false)
     expect(await checkCode({ code: 'nope', password: 'pw', ip })).toEqual({ status: 'mismatch' })
-    expect(recordFailure).toHaveBeenCalledWith({ ip, code: 'NOPE' })
+    expect(succeed).not.toHaveBeenCalled()
   })
 
-  test('a wrong password is a mismatch and a recorded failure', async () => {
+  test('an unknown code still runs a password comparison, so timing reveals nothing', async () => {
+    vi.mocked(prisma.accessCode.findUnique).mockResolvedValue(null)
+    vi.mocked(verifyPassword).mockResolvedValue(false)
+    await checkCode({ code: 'nope', password: 'pw', ip })
+    expect(verifyPassword).toHaveBeenCalledWith('pw', 'dummy-hash')
+  })
+
+  test('a wrong password is a mismatch that stays a failure', async () => {
     vi.mocked(prisma.accessCode.findUnique).mockResolvedValue(unclaimed as never)
     vi.mocked(verifyPassword).mockResolvedValue(false)
     expect(await checkCode({ code: 'abc123', password: 'bad', ip })).toEqual({ status: 'mismatch' })
-    expect(recordFailure).toHaveBeenCalledWith({ ip, code: 'ABC123' })
+    expect(succeed).not.toHaveBeenCalled()
   })
 
   test('the right password on a claimed code says claimed, not a failure', async () => {
     vi.mocked(prisma.accessCode.findUnique).mockResolvedValue({ ...unclaimed, claimedByUserId: 'u1' } as never)
     vi.mocked(verifyPassword).mockResolvedValue(true)
     expect(await checkCode({ code: 'abc123', password: 'pw', ip })).toEqual({ status: 'claimed' })
-    expect(recordFailure).not.toHaveBeenCalled()
+    expect(succeed).toHaveBeenCalled()
   })
 
-  test('the right password on an unclaimed code is ok', async () => {
+  test('the right password on an unclaimed code is ok, not a failure', async () => {
     vi.mocked(prisma.accessCode.findUnique).mockResolvedValue(unclaimed as never)
     vi.mocked(verifyPassword).mockResolvedValue(true)
     expect(await checkCode({ code: 'abc123', password: 'pw', ip })).toEqual({ status: 'ok', codeId: 'code1' })
+    expect(succeed).toHaveBeenCalled()
   })
 })
 

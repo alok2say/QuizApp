@@ -1,7 +1,7 @@
 import { prisma } from '@/lib/prisma'
-import { verifyPassword } from '@/lib/password'
+import { DUMMY_PASSWORD_HASH, verifyPassword } from '@/lib/password'
 import { looksLikeEmail, normalizeCode } from '@/lib/accessCodes/codes'
-import { checkRateLimit, recordFailure } from '@/lib/accessCodes/rateLimit'
+import { beginAttempt } from '@/lib/accessCodes/rateLimit'
 
 type AuthUser = { id: string; email: string; role: 'USER' | 'ADMIN' }
 
@@ -23,15 +23,16 @@ async function userForEmail(email: string, password: string) {
 }
 
 async function userForCode(code: string, password: string, ip: string) {
-  const limit = await checkRateLimit({ ip, code })
-  if (limit.limited) throw new Error(`RATE_LIMITED:${limit.retryAfterMinutes}`)
+  const attempt = await beginAttempt({ ip, code })
+  if (attempt.limited) throw new Error(`RATE_LIMITED:${attempt.retryAfterMinutes}`)
 
   const accessCode = await prisma.accessCode.findUnique({ where: { code }, include: { claimedBy: true } })
-  // unclaimed and released codes have no account to log into
+  // unknown, unclaimed and released codes have no account to log into; they
+  // are compared against a dummy hash so they take as long as a real miss
   const user = accessCode?.claimedBy ?? null
-  if (!user || !(await verifyPassword(password, user.passwordHash))) {
-    await recordFailure({ ip, code })
-    return null
-  }
+  const matches = await verifyPassword(password, user?.passwordHash ?? DUMMY_PASSWORD_HASH)
+  if (!user || !matches) return null
+
+  await attempt.succeed()
   return user
 }

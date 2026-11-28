@@ -37,6 +37,12 @@ describe('addCode', () => {
     expect(prisma.accessCode.create).toHaveBeenCalledWith({ data: { code: 'ABC', passwordHash: 'hash(pw)' } })
   })
 
+  test('trims the password, the same way CSV import does', async () => {
+    vi.mocked(prisma.accessCode.findUnique).mockResolvedValue(null)
+    await addCode('abc', ' abc123 ')
+    expect(prisma.accessCode.create).toHaveBeenCalledWith({ data: { code: 'ABC', passwordHash: 'hash(abc123)' } })
+  })
+
   test('refuses an invalid code, an empty password or a duplicate', async () => {
     expect(await addCode('a@b', 'pw')).toMatchObject({ ok: false })
     expect(await addCode('abc', ' ')).toMatchObject({ ok: false })

@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { releaseMessage } from '@/lib/accessCodes/messages'
 import { useAdminRequest } from './useAdminRequest'
 
 // Revoke for an unused code, Release for a used one; both behind a confirm
@@ -41,7 +42,7 @@ export function CodeActions({ id, code, claimedByEmail }: { id: string; code: st
             <AlertDialogTitle>{used ? `Release ${code}?` : `Revoke ${code}?`}</AlertDialogTitle>
             <AlertDialogDescription>
               {used
-                ? `${claimedByEmail} will no longer be able to log in with this code. Their email login keeps working. Only release a code so the same person can claim it again.`
+                ? releaseMessage(claimedByEmail)
                 : 'The code is deleted and can no longer be used to sign up.'}
             </AlertDialogDescription>
           </AlertDialogHeader>

@@ -21,10 +21,12 @@ export async function listCodes(): Promise<CodeRow[]> {
   })
 }
 
-export async function addCode(rawCode: string, password: string): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function addCode(rawCode: string, rawPassword: string): Promise<{ ok: true } | { ok: false; error: string }> {
   const code = normalizeCode(rawCode)
+  // trimmed like CSV import, so a pasted trailing space can't make a code unusable
+  const password = rawPassword.trim()
   if (!isValidCode(code)) return { ok: false, error: "A code can't be empty or contain spaces or @." }
-  if (!password.trim()) return { ok: false, error: 'Enter a password for the code.' }
+  if (!password) return { ok: false, error: 'Enter a password for the code.' }
   if (await prisma.accessCode.findUnique({ where: { code } })) return { ok: false, error: `${code} is already on the list.` }
 
   await prisma.accessCode.create({ data: { code, passwordHash: await hashPassword(password) } })

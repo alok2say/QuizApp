@@ -8,6 +8,16 @@ export const MESSAGES = {
   loginFailed: "Those details don't match. Try again or create an account.",
 }
 
+// Release unlinks the code; claiming it again always creates a new account
+// (a code is never attached to an existing one), so say so plainly.
+export function releaseMessage(email: string): string {
+  return (
+    `${email} will no longer be able to log in with this code. Their email login keeps working. ` +
+    'The code becomes unused, and claiming it again creates a new account with a different email. ' +
+    'Release a code only to undo a mistake, never to give it to someone else.'
+  )
+}
+
 export function limitedMessage(minutes: number): string {
   return `Too many attempts. Try again in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}.`
 }

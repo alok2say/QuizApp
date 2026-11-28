@@ -1,7 +1,13 @@
 import { describe, it, expect } from 'vitest'
-import { hashPassword, verifyPassword } from './password'
+import { DUMMY_PASSWORD_HASH, hashPassword, verifyPassword } from './password'
 
 describe('password hashing', () => {
+  it('the dummy hash is a real bcrypt hash (same cost) that matches nothing', async () => {
+    expect(DUMMY_PASSWORD_HASH).toMatch(/^\$2b\$10\$/)
+    expect(await verifyPassword('', DUMMY_PASSWORD_HASH)).toBe(false)
+    expect(await verifyPassword('password', DUMMY_PASSWORD_HASH)).toBe(false)
+  })
+
   it('produces a hash different from the plaintext', async () => {
     const hash = await hashPassword('correct-horse-battery-staple')
     expect(hash).not.toBe('correct-horse-battery-staple')
