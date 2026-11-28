@@ -32,9 +32,35 @@ model User {
   email        String    @unique
   passwordHash String
   name         String?
+  mobile       String?
+  institution  String?
   role         Role      @default(USER)
   createdAt    DateTime  @default(now())
   attempts     Attempt[]
+  accessCode   AccessCode?
+}
+
+// A code + password pair issued outside the site. Claiming it creates an
+// account and links the two; release unlinks them (stops code login only).
+model AccessCode {
+  id              String    @id @default(cuid())
+  code            String    @unique // normalized: trimmed, upper-case
+  passwordHash    String
+  createdAt       DateTime  @default(now())
+  claimedByUserId String?   @unique // one account per code, one code per account
+  claimedBy       User?     @relation(fields: [claimedByUserId], references: [id])
+  claimedAt       DateTime?
+}
+
+// Failed code attempts (check, sign-up, code login) for rate limiting
+model CodeAttempt {
+  id        String   @id @default(cuid())
+  ip        String
+  code      String // normalized
+  createdAt DateTime @default(now())
+
+  @@index([ip, createdAt])
+  @@index([code, createdAt])
 }
 
 model Quiz {
