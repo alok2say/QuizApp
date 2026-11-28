@@ -898,4 +898,41 @@ a quote block. The header widened to match and the brand blue became
   small and off-centre in its slot. These scenes keep real alt text:
   unlike the card icons, the panel text doesn't describe them.
 
+## Access-code sign-up (2026-11-29)
+
+A second sign-up path for people issued a code + password, email-or-code
+login, and `/admin/codes` to manage the list.
+
+- **Check, then claim:** step 1 only asks "is this pair valid and
+  unused?". Step 2 sends the code again, and the server re-checks it
+  before creating anything. The browser's step 1 is a convenience, not
+  a guarantee. The guarantee is the claim: `updateMany` with
+  `where: { id, claimedByUserId: null }` matches only an unclaimed
+  row. If it matches 0 rows, someone else won, and throwing inside
+  `$transaction` rolls back the user we just created. The unique
+  `claimedByUserId` column is the database's own second lock.
+- **Two rate-limit keys:** per code (10) stops guessing one code's
+  password. Per IP (50, looser) stops sweeping many codes, without
+  locking out a classroom that shares one Wi-Fi. A failure counts
+  against the code even if the code doesn't exist, so the limiter
+  can't be used to discover real codes.
+- **Limiter in Postgres:** on serverless hosting each request may land
+  on a different instance, and an in-memory counter would reset every
+  time.
+- **Same error for unknown code and wrong password**, so the check
+  endpoint isn't a free way to probe the list. "Already used" is only
+  shown once the right password has proven the caller holds the code.
+- **Login decides by `@`:** codes can't contain `@` (enforced on add
+  and import), so one field can take both without a toggle.
+- **A stale dev server:** after `prisma generate`, the running dev
+  server still held the old client in `globalThis` (the usual Next.js
+  hot-reload guard), so the new models were `undefined`. A restart
+  fixed it. Production always builds a fresh client.
+- **React events after `await`:** `e.currentTarget` is `null` once a
+  handler has awaited, so resetting the upload form did nothing. The
+  fix: keep `const form = e.currentTarget` before the first `await`.
+- **Accepted risk, written down:** releasing a code keeps its password.
+  That's safe only because codes are never re-issued to someone else.
+  The design doc says what to do if that changes.
+
 <!-- Continue appending one entry per step as we go. -->

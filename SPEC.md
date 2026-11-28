@@ -400,6 +400,36 @@ hexagon mark + "DemoQuizApp"; Home · PG Book Club · Quiz · Admin
 Width `max-w-6xl`. The mock's Publications, Knowledge Centre and Micro
 Connect items are left out until those pages exist.
 
+### Access-code sign-up (2026-11-29)
+Full design: `docs/superpowers/specs/2026-11-29-code-signup-design.md`.
+- Two sign-up paths, both live: open `/signup` (unchanged) and
+  `/signup/code`. Once logged in everyone sees the same site; access
+  rules are unchanged. Admins never need a code.
+- `/signup/code`: step 1 code + password, accepted only when the pair
+  matches an **unclaimed** code; step 2 email (required), username
+  (stored in `name`), mobile, institution (optional), and a choice:
+  keep the code's password as the login password, or set your own.
+- Login takes **email or code** + the account's own password (`@` =
+  email). A claimed code logs into its account; unclaimed or released
+  codes never log in.
+- Model `AccessCode` (normalized `code` unique, bcrypt `passwordHash`,
+  `claimedByUserId` unique, `claimedAt`); `User.mobile`,
+  `User.institution`. The claim and the account are created in one
+  transaction; the claim only matches an unclaimed row, so a lost race
+  rolls the account back.
+- Rate limit on failed code attempts (check, sign-up, code login):
+  10 / 15 min per code and 50 / 15 min per IP, stored in `CodeAttempt`
+  (Postgres, because serverless instances don't share memory). Email
+  login is not limited.
+- `/admin/codes` (ADMIN): add one (with Generate), CSV upload
+  (`code,password`, up to 2,000 rows, summary of added/skipped/invalid),
+  list with Unused / Used by … on …, filter and search, Revoke (delete
+  an unused code), Release (unlink a used code: stops code login only;
+  email login keeps working).
+- Accepted risk: release keeps the code's password. Codes are never
+  re-issued to another person, so this is safe; if that ever changes,
+  release must set a new password first.
+
 ### Shared visual tokens
 Color tokens (`--ink`, `--paper`, `--muted`, `--answer`, `--on-answer`,
 `--rule`, with dark-mode values) live on `:root` in `globals.css`; the

@@ -444,7 +444,23 @@ Guide: `docs/DESIGN_SYSTEM.md`. Add components with
 `npm_config_registry=https://registry.npmjs.org npx shadcn@latest add <name>`.
 Supersedes the "Design System Structure" styling notes above.
 
-## SESSION HANDOFF (saved 2026-11-02) — start here
+## SESSION HANDOFF (saved 2026-11-29) — start here
+
+**Branches (local, not pushed, not merged):**
+1. `home-page-design` (off `main`): Endocrinology PG home page from the
+   mock, reusable artwork in `src/ui/illustrations/` (registry of
+   images in `public/home/`), brand blue as `--primary`, wider header.
+2. `code-signup` (off `home-page-design`): access-code sign-up
+   (`/signup/code`), email-or-code login, `/admin/codes`, rate limit.
+   Design `docs/superpowers/specs/2026-11-29-code-signup-design.md`,
+   plan `docs/superpowers/plans/2026-11-29-code-signup.md` (all 9 tasks
+   done). Migration `20261128194731_access_codes` is applied to the dev
+   DB (additive: 2 tables, 2 nullable columns).
+
+Merge `home-page-design` first, then `code-signup`. The user decides
+when to push and open PRs.
+
+## SESSION HANDOFF (saved 2026-11-02)
 
 **State:** `main` == `origin/main` at `6a676d7`, working tree clean, all
 green (124 tests, lint, tsc, build). Dev server was running on :3000.
