@@ -390,9 +390,8 @@ Platform" mock, on `Page width="full"` (`max-w-6xl`):
 Copy was rewritten for endocrinology (the mock carried cardiology and
 nephrology text). Images: the hero artwork and the four card icons are
 the supplied designs (`public/home/*.png`, Contact Us reuses the book
-stack as in the mock); the KOL / MICRO illustrations are registry
-placeholders until artwork is supplied; the pill icons and quote marks
-are code (`src/ui/illustrations/`). Brand blue is `--primary`
+stack as in the mock), plus the KOL / MICRO Connect scenes; the pill
+icons and quote marks are code (`src/ui/illustrations/`). Brand blue is `--primary`
 site-wide.
 
 Header (supersedes the links listed under "Shared site header"):

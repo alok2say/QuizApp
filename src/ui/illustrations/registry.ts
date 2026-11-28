@@ -29,16 +29,16 @@ export const ILLUSTRATIONS = {
     height: 118,
   },
   kolConnect: {
-    src: null,
-    alt: 'Two people talking beside a stack of books and a lightbulb',
-    width: 240,
-    height: 200,
+    src: '/home/kol-connect.png',
+    alt: 'Three people around a stack of books, one holding up a lightbulb',
+    width: 224,
+    height: 231,
   },
   microConnect: {
-    src: null,
-    alt: 'A support agent with a headset working at a laptop',
-    width: 240,
-    height: 200,
+    src: '/home/micro-connect.png',
+    alt: 'A support agent with a headset working at a laptop, with a "Micro Connect" speech bubble',
+    width: 229,
+    height: 196,
   },
 } satisfies Record<string, { src: string | null; alt: string; width: number; height: number }>
 

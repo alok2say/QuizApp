@@ -67,8 +67,9 @@ All of them are decorative (`aria-hidden`) except `Illustration` and
 `ImageSlot`, which carry alt text.
 
 Registered today: `anatomy` (hero, includes its hexagons), `books`,
-`quiz`, `knowledge` (card icons); `kolConnect` and `microConnect` are
-still placeholders. Pass `decorative` when the text beside an image
+`quiz`, `knowledge` (card icons), `kolConnect` and `microConnect`
+(Connect panels). All are transparent PNGs rendered from the design's
+SVGs and trimmed to their content. Pass `decorative` when the text beside an image
 already says what it shows (the card icons): it renders `alt=""`.
 
 **Adding real artwork:** put the file in `public/home/` and set its

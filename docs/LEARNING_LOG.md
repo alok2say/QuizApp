@@ -890,5 +890,12 @@ a quote block. The header widened to match and the brand blue became
   "Quiz" would make a screen reader say "open book with a question
   mark, Quiz". `<Illustration decorative>` renders `alt=""` (a
   placeholder gets `aria-hidden`), so it's skipped.
+- **The last two scenes proved the registry:** KOL / MICRO Connect
+  were two `src` lines and no layout change, since the placeholders
+  had held their space. Their exports had transparent margins (the
+  MICRO art used only the middle 75% of its height), so each PNG is
+  trimmed to its alpha bounding box. Otherwise the art would look
+  small and off-centre in its slot. These scenes keep real alt text:
+  unlike the card icons, the panel text doesn't describe them.
 
 <!-- Continue appending one entry per step as we go. -->

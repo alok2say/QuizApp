@@ -142,7 +142,7 @@ export function HomeView({ signedIn }: { signedIn: boolean }) {
               <h2 className="text-xl font-medium">{item.title}</h2>
               <p className="mt-2 leading-relaxed text-muted-foreground">{item.text}</p>
             </div>
-            <Illustration name={item.illustration} className="w-40 shrink-0 self-center" />
+            <Illustration name={item.illustration} className="w-44 shrink-0 self-center" />
           </article>
         ))}
       </section>
