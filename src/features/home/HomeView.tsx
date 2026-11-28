@@ -1,47 +1,34 @@
 import Link from 'next/link'
-import {
-  Award,
-  BookOpen,
-  CircleHelp,
-  GraduationCap,
-  ListChecks,
-  Mail,
-  Stethoscope,
-  Video,
-  type LucideIcon,
-} from 'lucide-react'
+import { Award, ListChecks, Stethoscope, Video, type LucideIcon } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
-import { HexagonFrame, IconBadge, Illustration, Page, QuoteMark, type IllustrationName, type Tone } from '@/ui'
+import { IconBadge, Illustration, Page, QuoteMark, type IllustrationName, type Tone } from '@/ui'
 
-const FEATURES: { title: string; text: string; icon: LucideIcon; tone: Tone; href?: string }[] = [
+const FEATURES: { title: string; text: string; illustration: IllustrationName; href?: string }[] = [
   {
     title: 'PG Book Club',
     text: 'Whether you are preparing for exams, refining your clinical expertise or keeping up with the latest advances, the PG Book Club is your partner in academic and professional excellence.',
-    icon: BookOpen,
-    tone: 'indigo',
+    illustration: 'books',
     href: '/library',
   },
   {
     title: 'Quiz',
     text: 'Test your knowledge and sharpen your skills. Our quizzes cover a wide range of endocrinology topics. Challenge yourself, track your progress and stay ahead in your academic journey.',
-    icon: CircleHelp,
-    tone: 'brand',
+    illustration: 'quiz',
     href: '/quizzes',
   },
   {
     title: 'Knowledge Centre',
     text: 'Your one-stop hub for reliable, up-to-date endocrinology: in-depth research articles, expert opinions and clinical guidelines that keep you informed in your practice.',
-    icon: GraduationCap,
-    tone: 'teal',
+    illustration: 'knowledge',
   },
   {
     title: 'Contact Us',
     text: 'Questions about the platform, your account or the content? Get in touch and our team will get back to you.',
-    icon: Mail,
-    tone: 'sky',
+    // the design reuses the book stack here
+    illustration: 'books',
   },
 ]
 
@@ -97,9 +84,7 @@ export function HomeView({ signedIn }: { signedIn: boolean }) {
     <Page width="full">
       {/* Hero */}
       <section aria-labelledby="hero" className="grid items-center gap-10 md:grid-cols-2">
-        <HexagonFrame className="mx-auto max-w-sm md:max-w-md">
-          <Illustration name="anatomy" priority className="w-3/5" />
-        </HexagonFrame>
+        <Illustration name="anatomy" priority className="mx-auto max-w-sm md:max-w-md" />
         <div>
           <h1 id="hero" className="font-display text-4xl leading-tight sm:text-5xl">
             Endocrinology PG Platform!
@@ -125,10 +110,11 @@ export function HomeView({ signedIn }: { signedIn: boolean }) {
       {/* What the platform offers */}
       <section aria-label="Sections" className="mt-20 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {FEATURES.map((feature) => (
-          <Card key={feature.title} className="relative overflow-visible pt-8">
-            <IconBadge icon={feature.icon} tone={feature.tone} className="absolute -top-6 right-4 ring-4 ring-background" />
+          <Card key={feature.title} className="relative overflow-visible pt-10">
+            {/* sits above the corner like the design; only the title shares its row */}
+            <Illustration name={feature.illustration} decorative className="absolute -top-12 -right-3 w-20" />
             <CardHeader>
-              <CardTitle>
+              <CardTitle className="pr-16">
                 <h2>
                   {feature.href ? (
                     <Link href={feature.href} className="after:absolute after:inset-0 hover:text-brand">

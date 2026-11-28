@@ -20,10 +20,11 @@ export function ImageSlot({
   className?: string
 }) {
   if (!src) {
+    // alt="" means decorative, as it does for <img>
+    const a11y = alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': true }
     return (
       <div
-        role="img"
-        aria-label={alt}
+        {...a11y}
         style={{ aspectRatio: `${width} / ${height}` }}
         className={cn(
           'flex w-full items-center justify-center rounded-xl border border-dashed border-foreground/20 bg-muted/60 text-muted-foreground',

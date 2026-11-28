@@ -60,6 +60,18 @@ describe('illustrations', () => {
     expect(out).toContain(ILLUSTRATIONS.anatomy.alt)
   })
 
+  test('a decorative Illustration has empty alt text', () => {
+    const out = html(<Illustration name="books" decorative />)
+    expect(out).toContain('alt=""')
+    expect(out).not.toContain(ILLUSTRATIONS.books.alt)
+  })
+
+  test('a decorative placeholder is hidden from screen readers', () => {
+    const out = html(<ImageSlot src={null} alt="" width={1} height={1} />)
+    expect(out).toContain('aria-hidden="true"')
+    expect(out).not.toContain('role="img"')
+  })
+
   test('QuoteMark is decorative and points the right way', () => {
     expect(html(<QuoteMark side="open" />)).toContain('“')
     expect(html(<QuoteMark side="close" />)).toContain('”')

@@ -876,5 +876,19 @@ a quote block. The header widened to match and the brand blue became
   ("CardioNXT", "cardiology", "nephrology"), and Contact Us repeated
   the Book Club text. The testimonials heading was over feature cards,
   so it became "What you'll find here".
+- **Real artwork, follow-up:** the supplied Figma SVGs turned out to
+  be 118px frames each wrapping a 2000px PNG, 0.7 to 1.6 MB apiece.
+  Shipping those would mean downloading megabytes for an 80px icon,
+  because `next/image` passes SVGs through untouched. Rendering them
+  to PNG (3x for icons, 2x for the hero) and letting `next/image`
+  generate WebP at the displayed size fixed that. Adding them only
+  took `src` lines in `registry.ts`; `HomeView` changed only where a
+  card switched from a code icon to a named illustration. The hero
+  art already includes its hexagons, so it replaced `HexagonFrame`
+  on this page. The component stays in `@/ui` for other pages.
+- **Decorative images get empty alt:** a card icon next to the title
+  "Quiz" would make a screen reader say "open book with a question
+  mark, Quiz". `<Illustration decorative>` renders `alt=""` (a
+  placeholder gets `aria-hidden`), so it's skipped.
 
 <!-- Continue appending one entry per step as we go. -->

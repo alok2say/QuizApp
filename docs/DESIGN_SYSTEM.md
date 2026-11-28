@@ -66,9 +66,16 @@ Tones are `brand`, `teal`, `indigo`, `sky` (tokens in `globals.css`).
 All of them are decorative (`aria-hidden`) except `Illustration` and
 `ImageSlot`, which carry alt text.
 
+Registered today: `anatomy` (hero, includes its hexagons), `books`,
+`quiz`, `knowledge` (card icons); `kolConnect` and `microConnect` are
+still placeholders. Pass `decorative` when the text beside an image
+already says what it shows (the card icons): it renders `alt=""`.
+
 **Adding real artwork:** put the file in `public/home/` and set its
 `src` in `src/ui/illustrations/registry.ts`. Every `<Illustration
-name="...">` picks it up. Files in `public/` may contain their own
+name="...">` picks it up. Figma SVG exports that just wrap a big PNG
+(`<image href="data:image/png...">`) should be rendered to PNG first:
+`next/image` can resize and convert PNG to WebP, but serves SVG as-is. Files in `public/` may contain their own
 colors; inline SVG components in `src/` must use `currentColor` or
 tokens (the color-literal guard).
 
