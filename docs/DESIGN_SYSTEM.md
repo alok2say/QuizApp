@@ -49,6 +49,32 @@ messages.
 All of them, with variants and the color swatches, are on **`/design`**
 (not linked from the header).
 
+## Illustrations
+
+Reusable artwork lives in `src/ui/illustrations/`, exported from `@/ui`:
+
+| Component | What it is | Example |
+|---|---|---|
+| `Hexagon` | Solid decorative hexagon; size and position from `className` | `<Hexagon tone="teal" className="size-12" />` |
+| `HexagonFrame` | Large gradient hexagon that clips its children, with optional small hexagons around it | `<HexagonFrame><Illustration name="anatomy" /></HexagonFrame>` |
+| `IconBadge` | lucide icon in a tinted circle, sizes `sm` / `md` / `lg` | `<IconBadge icon={BookOpen} tone="indigo" />` |
+| `QuoteMark` | Large “ or ” in the display font | `<QuoteMark side="open" />` |
+| `Illustration` | A named image from `registry.ts`, or a placeholder until it exists | `<Illustration name="kolConnect" className="w-40" />` |
+| `ImageSlot` | The same, for a one-off image not in the registry | `<ImageSlot src="/x.png" alt="..." width={4} height={3} />` |
+
+Tones are `brand`, `teal`, `indigo`, `sky` (tokens in `globals.css`).
+All of them are decorative (`aria-hidden`) except `Illustration` and
+`ImageSlot`, which carry alt text.
+
+**Adding real artwork:** put the file in `public/home/` and set its
+`src` in `src/ui/illustrations/registry.ts`. Every `<Illustration
+name="...">` picks it up. Files in `public/` may contain their own
+colors; inline SVG components in `src/` must use `currentColor` or
+tokens (the color-literal guard).
+
+Display headings use `font-display` (Prata). Keep `font-heading` (Geist)
+for component titles.
+
 ## Adding a component
 
 The global npm config points at an expired Artifactory login, so use the

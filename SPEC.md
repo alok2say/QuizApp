@@ -373,6 +373,32 @@ real content will go — no data model or API for books/events yet.
 Site title (`layout.tsx` metadata) is **DemoQuizApp**. Styling is
 intentionally minimal; real Home design deferred.
 
+### Home page design (2026-11-28)
+Replaces the placeholder above. Built from the "Endocrinology PG
+Platform" mock, on `Page width="full"` (`max-w-6xl`):
+1. Hero: `HexagonFrame` with the anatomy illustration, serif
+   "Endocrinology PG Platform!", tagline, intro, primary action
+   ("Log in now" logged out → `/login`, "Browse quizzes" logged in).
+2. Four cards: PG Book Club (→ `/library`), Quiz (→ `/quizzes`),
+   Knowledge Centre and Contact Us (no page yet, not linked).
+3. KOL Connect / MICRO Connect panels (lavender / cyan tints).
+4. "What you'll find here": four staggered pills (Tutorials, Quizzes,
+   Practice, Assessments). Retitled from the mock's testimonials
+   heading, since the content is features.
+5. Quote block "Exams · Expertise · Excellence".
+
+Copy was rewritten for endocrinology (the mock carried cardiology and
+nephrology text). Images: shapes and icons are code
+(`src/ui/illustrations/`); the three illustrations are registry
+placeholders until artwork is supplied. Brand blue is `--primary`
+site-wide.
+
+Header (supersedes the links listed under "Shared site header"):
+hexagon mark + "DemoQuizApp"; Home · PG Book Club · Quiz · Admin
+(ADMIN) · Log out, or Sign up + a solid "Log in" button when logged out.
+Width `max-w-6xl`. The mock's Publications, Knowledge Centre and Micro
+Connect items are left out until those pages exist.
+
 ### Shared visual tokens
 Color tokens (`--ink`, `--paper`, `--muted`, `--answer`, `--on-answer`,
 `--rule`, with dark-mode values) live on `:root` in `globals.css`; the

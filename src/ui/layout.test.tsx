@@ -9,6 +9,7 @@ describe('layout primitives', () => {
     expect(html(<Page>x</Page>)).toMatch(/^<main class="[^"]*\bmx-auto\b[^"]*\bmax-w-3xl\b[^"]*">x<\/main>$/)
     expect(html(<Page width="narrow">x</Page>)).toContain('max-w-sm')
     expect(html(<Page width="wide">x</Page>)).toContain('max-w-5xl')
+    expect(html(<Page width="full">x</Page>)).toContain('max-w-6xl')
   })
 
   test('PageHeader renders h1 then description', () => {

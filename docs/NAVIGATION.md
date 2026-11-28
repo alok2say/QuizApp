@@ -22,7 +22,7 @@ second check.
 
 | Page | URL | Access | Purpose |
 |---|---|---|---|
-| Home | `/` | Public | Title, intro, role-aware actions, "Books and events" placeholder |
+| Home | `/` | Public | Endocrinology PG landing page: hero with role-aware action, section cards, Connect panels, offerings, quote block |
 | Library | `/library` | Public | PDFs shipped with the app: title, description, page count, Read |
 | Document | `/library/[slug]` | Public | In-app PDF viewer (search, zoom, thumbnails); unknown slug → 404 |
 | Login | `/login` | Public | Email + password sign-in |
@@ -51,13 +51,15 @@ second check.
 
 ```
  Shared header on every page (layout.tsx → SiteHeader):
-   DemoQuizApp → /        logged out: Library · Log in · Sign up
-                          logged in:  Library · Quizzes · Admin (ADMIN only) · Log out
+   DemoQuizApp → /        always:     Home · PG Book Club (/library) · Quiz (/quizzes)
+                          logged out: + Sign up · Log in (button)
+                          logged in:  + Admin (ADMIN only) · Log out
+   (Quiz while logged out goes through the middleware to /login?callbackUrl=/quizzes)
 
  /library ──"Read"──► /library/[slug] ──"Library"──► /library
- Home "Browse the library" ──► /library
 
- Home /  ── "Browse quizzes" (logged in) or "Log in" (logged out)
+ Home /  ── hero: "Browse quizzes" (logged in) or "Log in now" (logged out)
+         ── cards: PG Book Club ──► /library, Quiz ──► /quizzes
 
  /signup ──success──► /login?created=1 ──success──► callbackUrl if present and safe, else /
                                             (header refreshes)

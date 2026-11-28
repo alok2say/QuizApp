@@ -4,6 +4,8 @@ const WIDTH = {
   narrow: 'max-w-sm',
   default: 'max-w-3xl',
   wide: 'max-w-5xl',
+  // marketing pages (home), matches the header's width
+  full: 'max-w-6xl',
 }
 
 // The page shell: a centered column with the standard gutters

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Geist, Prata } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 import { getCurrentUser } from "@/lib/session";
@@ -7,6 +7,8 @@ import { SiteHeader } from "@/features/site/SiteHeader";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+// display serif for big headings only (Prata ships one weight)
+const prata = Prata({ subsets: ["latin"], weight: "400", variable: "--font-display" });
 
 export const metadata: Metadata = {
   title: "DemoQuizApp",
@@ -18,7 +20,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
 
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    <html lang="en" className={cn("font-sans", geist.variable, prata.variable)}>
       <body>
         <Providers>
           <SiteHeader user={user} />

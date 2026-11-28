@@ -846,4 +846,35 @@ on branch `feature/pdf-library`.
   - Upload asks before replacing the editor content.
   - Every error still has an alert role.
 
+## Home page from the design mock (2026-11-28)
+
+The Endocrinology PG design became the real Home page: hero, four
+section cards, KOL / MICRO Connect panels, staggered offering pills and
+a quote block. The header widened to match and the brand blue became
+`--primary` for the whole site.
+
+- **Artwork as components, not pasted images:** everything that's just
+  shape or type is drawn in code in `src/ui/illustrations/`:
+  `Hexagon`, `HexagonFrame`, `IconBadge` and `QuoteMark`. Any page can
+  reuse them. They scale cleanly, take their colors from theme tokens,
+  so they switch for dark mode, and need no files.
+- **One registry for real artwork:** the three illustrations we don't
+  have yet (anatomy figure, KOL and MICRO scenes) are named in
+  `registry.ts`. `<Illustration name="anatomy" />` shows a labelled
+  placeholder while `src` is `null`. Adding the art means dropping a
+  file in `public/home/` and setting one `src` line; every page using
+  that name updates. The placeholder keeps the layout final before the
+  art exists.
+- **The guards shaped the code:** the hexagon's `clip-path` would have
+  been a one-off Tailwind value, so it's a named `@utility clip-hexagon`
+  in `globals.css`. The brand colors are tokens (`--brand`, `--teal`,
+  `--indigo`, `--sky`, two panel tints), never hex in a component.
+- **A separate display font:** Prata is `--font-display`, not
+  `--font-heading`, because shadcn's `CardTitle` uses `font-heading`.
+  Changing that would have turned every card title in the app serif.
+- **Copy fixed, not copied:** the mock's text came from other products
+  ("CardioNXT", "cardiology", "nephrology"), and Contact Us repeated
+  the Book Club text. The testimonials heading was over feature cards,
+  so it became "What you'll find here".
+
 <!-- Continue appending one entry per step as we go. -->
