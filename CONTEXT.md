@@ -444,21 +444,28 @@ Guide: `docs/DESIGN_SYSTEM.md`. Add components with
 `npm_config_registry=https://registry.npmjs.org npx shadcn@latest add <name>`.
 Supersedes the "Design System Structure" styling notes above.
 
-## SESSION HANDOFF (saved 2026-11-29) — start here
+## SESSION HANDOFF (saved 2026-11-30) — start here
 
-**Branches (local, not pushed, not merged):**
-1. `home-page-design` (off `main`): Endocrinology PG home page from the
-   mock, reusable artwork in `src/ui/illustrations/` (registry of
+**State:** both features merged into local `main` (fast-forward, at
+`e16af90`); **not pushed** — `origin/main` is still `11d771e`. The user
+decides when to push. Branches deleted. 210 tests, tsc, lint and
+`npm run build` all green.
+1. Home page (from `home-page-design`): Endocrinology PG home page from
+   the mock, reusable artwork in `src/ui/illustrations/` (registry of
    images in `public/home/`), brand blue as `--primary`, wider header.
-2. `code-signup` (off `home-page-design`): access-code sign-up
-   (`/signup/code`), email-or-code login, `/admin/codes`, rate limit.
-   Design `docs/superpowers/specs/2026-11-29-code-signup-design.md`,
-   plan `docs/superpowers/plans/2026-11-29-code-signup.md` (all 9 tasks
-   done). Migration `20261128194731_access_codes` is applied to the dev
-   DB (additive: 2 tables, 2 nullable columns).
+2. Access codes (from `code-signup`): `/signup/code`, email-or-code
+   login, `/admin/codes`, rate limit. Design
+   `docs/superpowers/specs/2026-11-29-code-signup-design.md`, plan
+   `docs/superpowers/plans/2026-11-29-code-signup.md` (all 9 tasks done,
+   final review fixes in `9a32f44`). Migration
+   `20261128194731_access_codes` is applied to the dev DB (additive: 2
+   tables, 2 nullable columns); production needs `prisma migrate deploy`.
 
-Merge `home-page-design` first, then `code-signup`. The user decides
-when to push and open PRs.
+Deferred minors from the final review (not scheduled): spoofable
+`x-forwarded-for` off Vercel; case-sensitive emails on both sign-up
+paths; CSV edge cases (`,` rows, trailing empty header column, silent
+duplicate with a different password); P2002 target under the pg
+adapter; slow 2,000-row imports; no Postgres-backed race test.
 
 ## SESSION HANDOFF (saved 2026-11-02)
 
