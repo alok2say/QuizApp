@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { signIn } from 'next-auth/react'
 import Link from 'next/link'
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { readErrorBody } from '@/lib/errorBody'
 import { withCallbackUrl } from '@/lib/safeRedirect'
 import { normalizeCode } from '@/lib/accessCodes/codes'
+import { codeSignupLoginPassword } from '@/lib/signupMode'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -29,6 +31,7 @@ export function CodeSignupForm({ callbackUrl, openSignup }: { callbackUrl: strin
   const [passwordChoice, setPasswordChoice] = useState<'keep' | 'own'>('keep')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [loggingIn, setLoggingIn] = useState(false)
 
   const field = (name: keyof typeof EMPTY_PROFILE) => ({
     value: profile[name],
@@ -66,6 +69,21 @@ export function CodeSignupForm({ callbackUrl, openSignup }: { callbackUrl: strin
       ...(passwordChoice === 'own' ? { password } : {}),
     })
     if (!ok) return
+
+    // They just proved the code, so log them in with it instead of asking again
+    setLoggingIn(true)
+    const result = await signIn('credentials', {
+      identifier: code,
+      password: codeSignupLoginPassword(passwordChoice, codePassword, password),
+      redirect: false,
+    })
+    if (result?.ok) {
+      router.push(callbackUrl)
+      router.refresh()
+      return
+    }
+    // rare (e.g. rate limited): the account exists, so fall back to the login page
+    setLoggingIn(false)
     const loginUrl = withCallbackUrl('/login', callbackUrl)
     router.push(`${loginUrl}${loginUrl.includes('?') ? '&' : '?'}created=1`)
   }
@@ -190,8 +208,8 @@ export function CodeSignupForm({ callbackUrl, openSignup }: { callbackUrl: strin
                   </Field>
                 )}
                 {errorAlert}
-                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                  {submitting ? 'Creating account…' : 'Create account'}
+                <Button type="submit" size="lg" className="w-full" disabled={submitting || loggingIn}>
+                  {loggingIn ? 'Logging you in…' : submitting ? 'Creating account…' : 'Create account'}
                 </Button>
                 <Button type="button" variant="ghost" onClick={startOver}>
                   Use another code
