@@ -30,6 +30,12 @@ describe('profileSchema', () => {
     expect(parse({ password: 'longenough' }).success).toBe(true)
   })
 
+  test('an own password made only of spaces is rejected, not ignored', () => {
+    const result = parse({ password: '        ' })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toMatch(/spaces/i)
+  })
+
   test('empty optional fields become undefined', () => {
     const result = parse({ name: '', mobile: ' ', institution: '', password: '' })
     expect(result.success).toBe(true)

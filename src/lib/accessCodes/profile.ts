@@ -19,6 +19,14 @@ export const profileSchema = z.object({
   name: optional(z.string().trim().max(60, 'Username can be at most 60 characters')),
   mobile: optional(mobile),
   institution: optional(z.string().trim().max(120, 'Institution can be at most 120 characters')),
-  // absent = keep the code's password
-  password: optional(z.string().min(8, 'Password needs at least 8 characters')),
+  // absent or "" = keep the code's password. Only exactly "" counts as absent:
+  // a password of only spaces is a mistake to report, not to silently drop
+  password: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z
+      .string()
+      .refine((value) => value.trim() !== '', "Password can't be only spaces")
+      .refine((value) => value.length >= 8, 'Password needs at least 8 characters')
+      .optional(),
+  ),
 })
