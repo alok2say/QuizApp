@@ -10,8 +10,3 @@ export function signupMode(): SignupMode {
 export function signupPath(mode: SignupMode): '/signup' | '/signup/code' {
   return mode === 'open' ? '/signup' : '/signup/code'
 }
-
-// The password the new account logs in with right after code sign-up
-export function codeSignupLoginPassword(choice: 'keep' | 'own', codePassword: string, ownPassword: string): string {
-  return choice === 'own' ? ownPassword : codePassword
-}

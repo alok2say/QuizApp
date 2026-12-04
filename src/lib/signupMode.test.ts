@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { codeSignupLoginPassword, signupMode, signupPath } from './signupMode'
+import { signupMode, signupPath } from './signupMode'
 
 describe('signupMode', () => {
   afterEach(() => {
@@ -30,12 +30,5 @@ describe('signupPath', () => {
   it('points at the sign-up page for the mode', () => {
     expect(signupPath('open')).toBe('/signup')
     expect(signupPath('code')).toBe('/signup/code')
-  })
-})
-
-describe('codeSignupLoginPassword', () => {
-  it("uses the code's password when kept, the new one when set", () => {
-    expect(codeSignupLoginPassword('keep', 'c', 'o')).toBe('c')
-    expect(codeSignupLoginPassword('own', 'c', 'o')).toBe('o')
   })
 })

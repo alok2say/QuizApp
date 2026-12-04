@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { logInAfterCodeSignup } from './autoLogin'
+import { codeSignupLoginPassword, logInAfterCodeSignup } from './autoLogin'
 
 describe('logInAfterCodeSignup', () => {
   it('signs in with the code as the identifier and reports success', async () => {
@@ -16,5 +16,12 @@ describe('logInAfterCodeSignup', () => {
   it('reports failure instead of throwing when sign-in errors', async () => {
     const signIn = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'))
     expect(await logInAfterCodeSignup(signIn as never, 'abc123', 'pw')).toBe(false)
+  })
+})
+
+describe('codeSignupLoginPassword', () => {
+  it("uses the code's password when kept, the new one when set", () => {
+    expect(codeSignupLoginPassword('keep', 'c', 'o')).toBe('c')
+    expect(codeSignupLoginPassword('own', 'c', 'o')).toBe('o')
   })
 })
