@@ -10,6 +10,7 @@ for that.
 checks the JWT role via `isAuthorizedForPath` (`src/lib/authorization.ts`):
 
 - **Public:** `/`, `/login`, `/signup`, `/library`, `/library/[slug]` (not in the middleware matcher)
+- **`SIGNUP_MODE`** (`.env`, server-only, restart to change): `open` = both sign-up pages; `code` or unset = code sign-up only — `/signup` redirects to `/signup/code`, `POST /api/signup` returns 403, header/login "Sign up" links point at `/signup/code` (`src/lib/signupMode.ts`)
 - **Logged in (`USER` or `ADMIN`):** everything under `/quizzes`
 - **`ADMIN` only:** everything under `/admin`
 
@@ -26,8 +27,8 @@ second check.
 | Library | `/library` | Public | PDFs shipped with the app: title, description, page count, Read |
 | Document | `/library/[slug]` | Public | In-app PDF viewer (search, zoom, thumbnails); unknown slug → 404 |
 | Login | `/login` | Public | Email **or access code** + password sign-in |
-| Signup | `/signup` | Public | Create account (open, no checks) |
-| Code signup | `/signup/code` | Public | Step 1 code + password, step 2 email/username/mobile/institution + login password choice |
+| Signup | `/signup` | Public | Create account (open, no checks). `SIGNUP_MODE=open` only; otherwise redirects to `/signup/code` |
+| Code signup | `/signup/code` | Public | Step 1 code + password, step 2 email/username/mobile/institution + login password choice; then logs the user in automatically |
 | Quiz list | `/quizzes` | Logged in | All quizzes with your status (○ not started / ◐ in progress / ● submitted) and Start / Resume / Retake |
 | Take quiz | `/quizzes/[quizId]/take/[attemptId]` | Logged in | One question per page with Previous / Next and a jump-to-question strip, countdown timer; answers and current question cached in `localStorage` |
 | Result | `/quizzes/[quizId]/result/[attemptId]` | Logged in | Score + per-question correct/selected answers |
@@ -42,7 +43,7 @@ second check.
 
 | Route | Used by |
 |---|---|
-| `POST /api/signup` | Signup page |
+| `POST /api/signup` | Signup page (403 unless `SIGNUP_MODE=open`) |
 | `POST /api/signup/code/check` | Code signup step 1 (rate-limited) |
 | `POST /api/signup/code` | Code signup step 2 (re-checks, then creates + claims) |
 | `GET` / `POST /api/admin/codes` | Access codes list / add one |
@@ -62,7 +63,9 @@ second check.
                           logged out: + Sign up · Log in (button)
                           logged in:  + Admin · Codes (ADMIN only) · Log out
 
- /signup ◄──"Sign up without one" / "Sign up with your code"──► /signup/code ──success──► /login?created=1
+ /signup ◄──"Sign up without one" (open mode only) / "Sign up with your code"──► /signup/code
+ /signup/code ──success──► signIn(code + password) ──► callbackUrl or / (logged in)
+                                     └─ sign-in fails ──► /login?created=1
    (Quiz while logged out goes through the middleware to /login?callbackUrl=/quizzes)
 
  /library ──"Read"──► /library/[slug] ──"Library"──► /library

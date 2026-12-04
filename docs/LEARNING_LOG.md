@@ -935,4 +935,21 @@ login, and `/admin/codes` to manage the list.
   That's safe only because codes are never re-issued to someone else.
   The design doc says what to do if that changes.
 
+## Sign-up mode per deployment + auto-login (2026-12-04)
+
+- **A setting, not a code change:** some deployments are code-only, others
+  open. `SIGNUP_MODE` in `.env` decides, so the same build serves both.
+- **Fails closed:** only the exact word `open` opens sign-up. A typo or a
+  forgotten variable keeps the site code-only, which is the safer mistake.
+- **Server-only:** no `NEXT_PUBLIC_` prefix. Public vars are baked into the
+  browser bundle at build time; this one is read per request on the server
+  and passed down as props, so routes stay in charge and views stay plain.
+- **Hiding a link isn't closing a door:** the API itself returns 403 in
+  code mode, because anyone can `POST /api/signup` without the page.
+- **Auto-login reuses login:** the code form already holds the code and
+  password, so it calls the same `signIn('credentials')` as the login page.
+  Same checks, same rate limit, no second way to mint a session. If that
+  call fails, the user still lands on the login page with their account
+  already created.
+
 <!-- Continue appending one entry per step as we go. -->
