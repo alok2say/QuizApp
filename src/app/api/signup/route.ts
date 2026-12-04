@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { hashPassword } from '@/lib/password'
+import { signupMode } from '@/lib/signupMode'
 
 const signupSchema = z.object({
   email: z.string().email(),
@@ -9,6 +10,9 @@ const signupSchema = z.object({
 })
 
 export async function POST(request: Request) {
+  // code-only deployments close open sign-up at the API, not just the links
+  if (signupMode() === 'code') return Response.json({ error: 'Sign-up needs an access code.' }, { status: 403 })
+
   const json = await request.json()
   const parsed = signupSchema.safeParse(json)
 

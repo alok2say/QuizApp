@@ -15,7 +15,15 @@ import { Input } from '@/components/ui/input'
 import { Page } from '@/ui'
 
 // callbackUrl arrives already sanitized by the server page
-export function LoginForm({ callbackUrl, justCreated }: { callbackUrl: string; justCreated: boolean }) {
+export function LoginForm({
+  callbackUrl,
+  justCreated,
+  signupHref,
+}: {
+  callbackUrl: string
+  justCreated: boolean
+  signupHref: string
+}) {
   const router = useRouter()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -103,7 +111,7 @@ export function LoginForm({ callbackUrl, justCreated }: { callbackUrl: string; j
         <CardFooter className="justify-center text-muted-foreground">
           <p>
             New here?{' '}
-            <Link className="text-foreground underline underline-offset-4" href={withCallbackUrl('/signup', callbackUrl)}>
+            <Link className="text-foreground underline underline-offset-4" href={withCallbackUrl(signupHref, callbackUrl)}>
               Create an account
             </Link>
           </p>

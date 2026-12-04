@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { POST } from './route'
 
 vi.mock('@/lib/prisma', () => ({
@@ -23,6 +23,20 @@ function makeRequest(body: unknown) {
 describe('POST /api/signup', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubEnv('SIGNUP_MODE', 'open')
+  })
+
+  afterEach(() => {
+    vi.unstubAllEnvs()
+  })
+
+  it('is closed when the deployment only allows code sign-up', async () => {
+    vi.stubEnv('SIGNUP_MODE', 'code')
+    const res = await POST(makeRequest({ email: 'new@example.com', password: 'longenough1' }))
+    expect(res.status).toBe(403)
+    const body = await res.json()
+    expect(body.error).toMatch(/access code/i)
+    expect(prisma.user.create).not.toHaveBeenCalled()
   })
 
   it('rejects invalid input', async () => {

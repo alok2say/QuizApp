@@ -4,7 +4,8 @@ import { Hexagon, NavLink } from '@/ui'
 import { SignOutButton } from './SignOutButton'
 
 // Rendered by the root layout on every page; the layout loads the user
-export function SiteHeader({ user }: { user: { role: 'USER' | 'ADMIN' } | null }) {
+// signupHref depends on the deployment's SIGNUP_MODE (open or code sign-up)
+export function SiteHeader({ user, signupHref }: { user: { role: 'USER' | 'ADMIN' } | null; signupHref: string }) {
   return (
     <header className="border-b">
       <div className="mx-auto flex min-h-16 w-full max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2">
@@ -26,7 +27,7 @@ export function SiteHeader({ user }: { user: { role: 'USER' | 'ADMIN' } | null }
             <SignOutButton />
           ) : (
             <>
-              <NavLink href="/signup">Sign up</NavLink>
+              <NavLink href={signupHref}>Sign up</NavLink>
               <Link href="/login" className={buttonVariants({ size: 'sm', className: 'ml-1 px-4' })}>
                 Log in
               </Link>

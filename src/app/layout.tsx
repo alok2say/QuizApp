@@ -4,6 +4,7 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { getCurrentUser } from "@/lib/session";
 import { SiteHeader } from "@/features/site/SiteHeader";
+import { signupMode, signupPath } from "@/lib/signupMode";
 import { cn } from "@/lib/utils";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
@@ -23,7 +24,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={cn("font-sans", geist.variable, prata.variable)}>
       <body>
         <Providers>
-          <SiteHeader user={user} />
+          <SiteHeader user={user} signupHref={signupPath(signupMode())} />
           {children}
         </Providers>
       </body>

@@ -19,7 +19,8 @@ const EMPTY_PROFILE = { email: '', name: '', mobile: '', institution: '', passwo
 
 // Two steps: prove you hold a code (step 1), then create the account (step 2).
 // The server re-checks the code on the final submit, so step 1 only gates the form.
-export function CodeSignupForm({ callbackUrl }: { callbackUrl: string }) {
+// openSignup: the deployment also allows sign-up without a code (SIGNUP_MODE=open)
+export function CodeSignupForm({ callbackUrl, openSignup }: { callbackUrl: string; openSignup: boolean }) {
   const router = useRouter()
   const [step, setStep] = useState<'code' | 'profile'>('code')
   const [code, setCode] = useState('')
@@ -199,14 +200,16 @@ export function CodeSignupForm({ callbackUrl }: { callbackUrl: string }) {
             </form>
           )}
         </CardContent>
-        <CardFooter className="justify-center text-muted-foreground">
-          <p>
-            No code?{' '}
-            <Link className="text-foreground underline underline-offset-4" href={withCallbackUrl('/signup', callbackUrl)}>
-              Sign up without one
-            </Link>
-          </p>
-        </CardFooter>
+        {openSignup && (
+          <CardFooter className="justify-center text-muted-foreground">
+            <p>
+              No code?{' '}
+              <Link className="text-foreground underline underline-offset-4" href={withCallbackUrl('/signup', callbackUrl)}>
+                Sign up without one
+              </Link>
+            </p>
+          </CardFooter>
+        )}
       </Card>
     </Page>
   )
