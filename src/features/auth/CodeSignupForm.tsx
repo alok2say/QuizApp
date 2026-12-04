@@ -9,6 +9,7 @@ import { readErrorBody } from '@/lib/errorBody'
 import { withCallbackUrl } from '@/lib/safeRedirect'
 import { normalizeCode } from '@/lib/accessCodes/codes'
 import { codeSignupLoginPassword } from '@/lib/signupMode'
+import { logInAfterCodeSignup } from '@/lib/accessCodes/autoLogin'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -72,12 +73,12 @@ export function CodeSignupForm({ callbackUrl, openSignup }: { callbackUrl: strin
 
     // They just proved the code, so log them in with it instead of asking again
     setLoggingIn(true)
-    const result = await signIn('credentials', {
-      identifier: code,
-      password: codeSignupLoginPassword(passwordChoice, codePassword, password),
-      redirect: false,
-    })
-    if (result?.ok) {
+    const loggedIn = await logInAfterCodeSignup(
+      signIn,
+      code,
+      codeSignupLoginPassword(passwordChoice, codePassword, password),
+    )
+    if (loggedIn) {
       router.push(callbackUrl)
       router.refresh()
       return
