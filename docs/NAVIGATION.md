@@ -6,12 +6,12 @@ for that.
 
 ## Access control
 
-`src/middleware.ts` runs on `/quizzes/:path*` and `/admin/:path*` and
+`src/middleware.ts` runs on `/quizzes/:path*`, `/admin/:path*` and `/profile/:path*` and
 checks the JWT role via `isAuthorizedForPath` (`src/lib/authorization.ts`):
 
-- **Public:** `/`, `/login`, `/signup`, `/library`, `/library/[slug]` (not in the middleware matcher)
+- **Public:** `/`, `/login`, `/signup`, `/contact`, `/library`, `/library/[slug]` (not in the middleware matcher)
 - **`SIGNUP_MODE`** (`.env`, server-only, restart to change): `open` = both sign-up pages; `code` or unset = code sign-up only — `/signup` redirects to `/signup/code`, `POST /api/signup` returns 403, header/login "Sign up" links point at `/signup/code` (`src/lib/signupMode.ts`)
-- **Logged in (`USER` or `ADMIN`):** everything under `/quizzes`
+- **Logged in (`USER` or `ADMIN`):** everything under `/quizzes`, and `/profile`
 - **`ADMIN` only:** everything under `/admin`
 
 Unauthorized requests are redirected to `/login?callbackUrl=<original
@@ -29,6 +29,8 @@ second check.
 | Login | `/login` | Public | Email **or access code** + password sign-in |
 | Signup | `/signup` | Public | Create account (open, no checks). `SIGNUP_MODE=open` only; otherwise redirects to `/signup/code` |
 | Code signup | `/signup/code` | Public | Step 1 code + password, step 2 email/username/mobile/institution + login password choice; then logs the user in automatically |
+| Contact us | `/contact` | Public | Placeholder email, phone, office, hours + short FAQ |
+| Profile | `/profile` | Logged in | Details (email read-only; username, phone, institution editable), password change (needs the current one), quiz history (status, attempts, best score, last attempted), **Log out** |
 | Quiz list | `/quizzes` | Logged in | All quizzes with your status (○ not started / ◐ in progress / ● submitted) and Start / Resume / Retake |
 | Take quiz | `/quizzes/[quizId]/take/[attemptId]` | Logged in | One question per page with Previous / Next and a jump-to-question strip, countdown timer; answers and current question cached in `localStorage` |
 | Result | `/quizzes/[quizId]/result/[attemptId]` | Logged in | Score + per-question correct/selected answers |
@@ -49,7 +51,9 @@ second check.
 | `GET` / `POST /api/admin/codes` | Access codes list / add one |
 | `POST /api/admin/codes/import` | CSV upload |
 | `DELETE /api/admin/codes/[id]` / `POST /api/admin/codes/[id]/release` | Revoke / Release |
-| `/api/auth/[...nextauth]` | Login (`signIn`) / Log out (`signOut`) |
+| `PATCH /api/profile` | Profile details form |
+| `POST /api/profile/password` | Profile password form (checks the current password) |
+| `/api/auth/[...nextauth]` | Login (`signIn`) / Log out (`signOut`, profile page) |
 | `POST /api/quizzes/[quizId]/start` | `StartQuizButton` |
 | `POST /api/attempts/[attemptId]/submit` | `QuizTakeForm` |
 | `POST /api/admin/quizzes` | New quiz editor |
@@ -59,9 +63,9 @@ second check.
 
 ```
  Shared header on every page (layout.tsx → SiteHeader):
-   DemoQuizApp → /        always:     Home · PG Book Club (/library) · Quiz (/quizzes)
+   DemoQuizApp → /        always:     Home · PG Book Club (/library) · Quiz (/quizzes) · Contact (/contact)
                           logged out: + Sign up · Log in (button)
-                          logged in:  + Admin · Codes (ADMIN only) · Log out
+                          logged in:  + Admin · Codes (ADMIN only) · "Logged in as <email>" ──► /profile
 
  /signup ◄──"Sign up without one" (open mode only) / "Sign up with your code"──► /signup/code
  /signup/code ──success──► signIn(code + password) ──► callbackUrl or / (logged in)
@@ -71,7 +75,7 @@ second check.
  /library ──"Read"──► /library/[slug] ──"Library"──► /library
 
  Home /  ── hero: "Browse quizzes" (logged in) or "Log in now" (logged out)
-         ── cards: PG Book Club ──► /library, Quiz ──► /quizzes
+         ── cards: PG Book Club ──► /library, Quiz ──► /quizzes, Contact Us ──► /contact
 
  /signup ──success──► /login?created=1 ──success──► callbackUrl if present and safe, else /
                                             (header refreshes)
@@ -85,7 +89,8 @@ second check.
  /admin/quizzes ──"New Quiz"──► /admin/quizzes/new ──save──► /admin/quizzes
        └────────"Edit"────────► /admin/quizzes/[id]/edit ──save──► /admin/quizzes
 
- Log out (header) → /
+ /profile ──"Resume" (in progress)──► /quizzes   ──"Leaderboard"──► /quizzes/[id]/leaderboard
+ Log out (profile page only) → /
 ```
 
 ### Automatic redirects

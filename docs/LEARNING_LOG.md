@@ -952,4 +952,25 @@ login, and `/admin/codes` to manage the list.
   call fails, the user still lands on the login page with their account
   already created.
 
+## Profile page + Contact us (2026-12-05)
+
+- **A password can't be shown, only replaced:** we store a bcrypt hash, a
+  one-way scramble. So the profile shows `••••••••` and a Change button.
+- **Changing it asks for the current one:** someone at an unlocked computer
+  holds a live session, but not the password. Asking for it stops them taking
+  the account over. The check runs on the server; the form only collects it.
+- **One password, two logins:** a claimed access code logs in with the
+  account's password, so changing it changes the code login too. The form
+  says so rather than surprising the user.
+- **Blank means clear:** the form sends every field; a blank one is stored
+  as `null`. Treating blank as "unchanged" would make a field impossible to
+  remove.
+- **Email is not editable, on the server too:** the details schema doesn't
+  include it, so a crafted request can't change it either.
+- **History is computed, not stored:** one row per quiz is built from the
+  attempts table (latest status, best submitted score, last start), so it
+  can't drift out of step with the quizzes themselves.
+- **Header shows who you are:** the email comes from the session (NextAuth
+  puts it in the JWT at login), so the header costs no extra database read.
+
 <!-- Continue appending one entry per step as we go. -->
