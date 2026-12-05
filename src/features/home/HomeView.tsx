@@ -29,6 +29,7 @@ const FEATURES: { title: string; text: string; illustration: IllustrationName; h
     text: 'Questions about the platform, your account or the content? Get in touch and our team will get back to you.',
     // the design reuses the book stack here
     illustration: 'books',
+    href: '/contact',
   },
 ]
 
