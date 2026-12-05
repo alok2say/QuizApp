@@ -51,6 +51,8 @@ def pages():
         ("library", "/library", None),
         ("library-doc", "/library/cardiology-chap-2", None),
         ("design", "/design", None),
+        ("contact", "/contact", None),
+        ("profile", "/profile", "user"),
         ("quizzes", "/quizzes", "user"),
         ("leaderboard", f"/quizzes/{quiz}/leaderboard" if quiz else None, "user"),
         ("result", result, "user"),

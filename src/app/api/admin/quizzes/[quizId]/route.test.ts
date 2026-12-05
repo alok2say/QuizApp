@@ -47,19 +47,19 @@ describe('PUT /api/admin/quizzes/[quizId]', () => {
   })
 
   it('returns 403 when logged in but not an admin', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
     const res = await PUT(makeRequest(validBody), { params: Promise.resolve({ quizId: 'quiz-1' }) })
     expect(res.status).toBe(403)
   })
 
   it('returns 400 for a malformed JSON body', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN', email: 'a@b.com' })
     const res = await PUT(makeRequest('{not valid json'), { params: Promise.resolve({ quizId: 'quiz-1' }) })
     expect(res.status).toBe(400)
   })
 
   it('returns 404 when replaceQuizFromJson reports the quiz missing', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN', email: 'a@b.com' })
     vi.mocked(replaceQuizFromJson).mockResolvedValue({ ok: false, status: 404, error: 'Quiz not found.' })
 
     const res = await PUT(makeRequest(validBody), { params: Promise.resolve({ quizId: 'quiz-1' }) })
@@ -69,7 +69,7 @@ describe('PUT /api/admin/quizzes/[quizId]', () => {
   })
 
   it('replaces the quiz and returns 200 on success', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN', email: 'a@b.com' })
     vi.mocked(replaceQuizFromJson).mockResolvedValue({ ok: true })
 
     const res = await PUT(makeRequest(validBody), { params: Promise.resolve({ quizId: 'quiz-1' }) })
@@ -95,13 +95,13 @@ describe('DELETE /api/admin/quizzes/[quizId]', () => {
   })
 
   it('returns 403 when logged in but not an admin', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
     const res = await DELETE(makeDeleteRequest(), { params: Promise.resolve({ quizId: 'quiz-1' }) })
     expect(res.status).toBe(403)
   })
 
   it('returns 404 when deleteQuizById reports the quiz missing', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN', email: 'a@b.com' })
     vi.mocked(deleteQuizById).mockResolvedValue({ ok: false, status: 404, error: 'Quiz not found.' })
 
     const res = await DELETE(makeDeleteRequest(), { params: Promise.resolve({ quizId: 'quiz-1' }) })
@@ -110,7 +110,7 @@ describe('DELETE /api/admin/quizzes/[quizId]', () => {
   })
 
   it('deletes the quiz and returns 204 on success', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN', email: 'a@b.com' })
     vi.mocked(deleteQuizById).mockResolvedValue({ ok: true })
 
     const res = await DELETE(makeDeleteRequest(), { params: Promise.resolve({ quizId: 'quiz-1' }) })

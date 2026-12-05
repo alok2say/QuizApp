@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { signIn } from 'next-auth/react'
 import Link from 'next/link'
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { readErrorBody } from '@/lib/errorBody'
 import { withCallbackUrl } from '@/lib/safeRedirect'
 import { normalizeCode } from '@/lib/accessCodes/codes'
+import { codeSignupLoginPassword, logInAfterCodeSignup } from '@/lib/accessCodes/autoLogin'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,7 +21,8 @@ const EMPTY_PROFILE = { email: '', name: '', mobile: '', institution: '', passwo
 
 // Two steps: prove you hold a code (step 1), then create the account (step 2).
 // The server re-checks the code on the final submit, so step 1 only gates the form.
-export function CodeSignupForm({ callbackUrl }: { callbackUrl: string }) {
+// openSignup: the deployment also allows sign-up without a code (SIGNUP_MODE=open)
+export function CodeSignupForm({ callbackUrl, openSignup }: { callbackUrl: string; openSignup: boolean }) {
   const router = useRouter()
   const [step, setStep] = useState<'code' | 'profile'>('code')
   const [code, setCode] = useState('')
@@ -28,6 +31,7 @@ export function CodeSignupForm({ callbackUrl }: { callbackUrl: string }) {
   const [passwordChoice, setPasswordChoice] = useState<'keep' | 'own'>('keep')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [loggingIn, setLoggingIn] = useState(false)
 
   const field = (name: keyof typeof EMPTY_PROFILE) => ({
     value: profile[name],
@@ -65,6 +69,21 @@ export function CodeSignupForm({ callbackUrl }: { callbackUrl: string }) {
       ...(passwordChoice === 'own' ? { password } : {}),
     })
     if (!ok) return
+
+    // They just proved the code, so log them in with it instead of asking again
+    setLoggingIn(true)
+    const loggedIn = await logInAfterCodeSignup(
+      signIn,
+      code,
+      codeSignupLoginPassword(passwordChoice, codePassword, password),
+    )
+    if (loggedIn) {
+      router.push(callbackUrl)
+      router.refresh()
+      return
+    }
+    // rare (e.g. rate limited): the account exists, so fall back to the login page
+    setLoggingIn(false)
     const loginUrl = withCallbackUrl('/login', callbackUrl)
     router.push(`${loginUrl}${loginUrl.includes('?') ? '&' : '?'}created=1`)
   }
@@ -189,8 +208,8 @@ export function CodeSignupForm({ callbackUrl }: { callbackUrl: string }) {
                   </Field>
                 )}
                 {errorAlert}
-                <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-                  {submitting ? 'Creating account…' : 'Create account'}
+                <Button type="submit" size="lg" className="w-full" disabled={submitting || loggingIn}>
+                  {loggingIn ? 'Logging you in…' : submitting ? 'Creating account…' : 'Create account'}
                 </Button>
                 <Button type="button" variant="ghost" onClick={startOver}>
                   Use another code
@@ -199,14 +218,16 @@ export function CodeSignupForm({ callbackUrl }: { callbackUrl: string }) {
             </form>
           )}
         </CardContent>
-        <CardFooter className="justify-center text-muted-foreground">
-          <p>
-            No code?{' '}
-            <Link className="text-foreground underline underline-offset-4" href={withCallbackUrl('/signup', callbackUrl)}>
-              Sign up without one
-            </Link>
-          </p>
-        </CardFooter>
+        {openSignup && (
+          <CardFooter className="justify-center text-muted-foreground">
+            <p>
+              No code?{' '}
+              <Link className="text-foreground underline underline-offset-4" href={withCallbackUrl('/signup', callbackUrl)}>
+                Sign up without one
+              </Link>
+            </p>
+          </CardFooter>
+        )}
       </Card>
     </Page>
   )

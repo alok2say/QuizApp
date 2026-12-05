@@ -13,14 +13,14 @@ const post = (body: unknown) =>
 describe('/api/admin/codes', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'a1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'a1', role: 'ADMIN', email: 'a@b.com' })
   })
 
   test('401 when logged out, 403 for a USER', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null)
     expect((await GET()).status).toBe(401)
     expect((await post({ code: 'A', password: 'p' })).status).toBe(401)
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1', role: 'USER', email: 'a@b.com' })
     expect((await GET()).status).toBe(403)
     expect((await post({ code: 'A', password: 'p' })).status).toBe(403)
     expect(listCodes).not.toHaveBeenCalled()

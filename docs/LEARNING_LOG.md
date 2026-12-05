@@ -935,4 +935,42 @@ login, and `/admin/codes` to manage the list.
   That's safe only because codes are never re-issued to someone else.
   The design doc says what to do if that changes.
 
+## Sign-up mode per deployment + auto-login (2026-12-04)
+
+- **A setting, not a code change:** some deployments are code-only, others
+  open. `SIGNUP_MODE` in `.env` decides, so the same build serves both.
+- **Fails closed:** only the exact word `open` opens sign-up. A typo or a
+  forgotten variable keeps the site code-only, which is the safer mistake.
+- **Server-only:** no `NEXT_PUBLIC_` prefix. Public vars are baked into the
+  browser bundle at build time; this one is read per request on the server
+  and passed down as props, so routes stay in charge and views stay plain.
+- **Hiding a link isn't closing a door:** the API itself returns 403 in
+  code mode, because anyone can `POST /api/signup` without the page.
+- **Auto-login reuses login:** the code form already holds the code and
+  password, so it calls the same `signIn('credentials')` as the login page.
+  Same checks, same rate limit, no second way to mint a session. If that
+  call fails, the user still lands on the login page with their account
+  already created.
+
+## Profile page + Contact us (2026-12-05)
+
+- **A password can't be shown, only replaced:** we store a bcrypt hash, a
+  one-way scramble. So the profile shows `••••••••` and a Change button.
+- **Changing it asks for the current one:** someone at an unlocked computer
+  holds a live session, but not the password. Asking for it stops them taking
+  the account over. The check runs on the server; the form only collects it.
+- **One password, two logins:** a claimed access code logs in with the
+  account's password, so changing it changes the code login too. The form
+  says so rather than surprising the user.
+- **Blank means clear:** the form sends every field; a blank one is stored
+  as `null`. Treating blank as "unchanged" would make a field impossible to
+  remove.
+- **Email is not editable, on the server too:** the details schema doesn't
+  include it, so a crafted request can't change it either.
+- **History is computed, not stored:** one row per quiz is built from the
+  attempts table (latest status, best submitted score, last start), so it
+  can't drift out of step with the quizzes themselves.
+- **Header shows who you are:** the email comes from the session (NextAuth
+  puts it in the JWT at login), so the header costs no extra database read.
+
 <!-- Continue appending one entry per step as we go. -->

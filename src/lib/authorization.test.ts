@@ -25,4 +25,10 @@ describe('isAuthorizedForPath', () => {
   it('allows admin users on admin paths', () => {
     expect(isAuthorizedForPath('/admin/quizzes', 'ADMIN')).toBe(true)
   })
+
+  it('the contact page is public, the profile page needs a login', () => {
+    expect(isAuthorizedForPath('/contact', null)).toBe(true)
+    expect(isAuthorizedForPath('/profile', null)).toBe(false)
+    expect(isAuthorizedForPath('/profile', 'USER')).toBe(true)
+  })
 })
