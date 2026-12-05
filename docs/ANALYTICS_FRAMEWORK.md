@@ -277,8 +277,81 @@ Each new app does the same thing: install the package, write its own
 `events.ts`, and call `track`. The table, the envelope and the rules stay the
 same.
 
-## Open question
+## Reading one user's analytics (admins only)
 
-Who will read this data, and what will they decide from it? That decides
-whether the package needs a built-in admin dashboard or whether SQL views
-(or a free tool like Metabase) are enough to start with.
+**Decided 2026-12-05:** admins can read all analytics for one user. Users
+seeing or downloading their own activity comes later.
+
+The design already supports it: every event carries `user_id`, and the
+index on `(user_id, occurred_at)` keeps one person's history fast however
+large the table gets.
+
+### Read functions in the package
+
+Any app can use these:
+
+```ts
+const { events, nextCursor } = await analytics.getUserEvents('ck9…a1', {
+  from: new Date('2026-11-01'),   // optional
+  to: new Date(),                 // optional
+  names: ['quiz_submitted'],      // optional filter
+  limit: 50, cursor,              // newest first, one page at a time
+})
+const summary = await analytics.getUserSummary('ck9…a1')
+// { firstSeen, lastSeen, totalEvents, countsByName: { quiz_submitted: 12, login_succeeded: 30, … }, activeDays }
+```
+
+Under the hood it's a single query:
+`select … from analytics.events where user_id = $1 and occurred_at < $cursor order by occurred_at desc limit 50`.
+
+### Admin page in the quiz app: `/admin/users/[id]/activity`
+
+```
+┌ Asha R. · asha@… · joined 2 Nov (code sign-up) ─────────────────┐
+│ Last seen 5 Dec · 14 active days · 9 quizzes started, 7 done    │
+├ Quiz progress (from the Attempt table) ─────────────────────────┤
+│ Thyroid basics    Completed   best 8/10   3 attempts   4 Dec    │
+│ Diabetes case 2   In progress              1 attempt    5 Dec   │
+├ Activity (from analytics) ─── filter: [All events ▾] [Last 30d]┤
+│ 5 Dec 10:12  quiz_submitted   Thyroid basics · 7/10 · 6m 52s    │
+│ 5 Dec 10:05  quiz_started     Thyroid basics                    │
+│ 5 Dec 10:02  login_succeeded  code                              │
+│ 4 Dec 18:40  library_doc_opened  cardiology-chap-2              │
+│                                             [Load older]        │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+- **The page joins two sources.** Name and email come from the app's `User`
+  table, quiz progress from `Attempt`, and the activity list from analytics.
+  The analytics data itself still holds no personal details.
+- **Quiz ids are shown as titles,** looked up from the app's `Quiz` table.
+- **Getting there:** from the access-codes list (the "claimed by" person) or
+  a user search box.
+- **Admin only:** under `/admin`, so the existing middleware and the page's
+  own `getCurrentUser()` check both apply.
+
+### Decisions in this design
+
+1. **Finding the user by email.** Admins know emails, not ids like
+   `ck9…a1`. The admin searches by email; the page finds the id in the app's
+   `User` table. Analytics data never stores emails.
+2. **Linking visits from before sign-up.** Page views before sign-up carry
+   only the anonymous id. At sign-up and each login, the package records
+   "this anonymous id belongs to this user" in a small
+   `analytics.identities` table, so those earlier visits appear in the
+   user's history.
+3. **Users seeing their own data:** later. India's DPDP Act gives people the
+   right to see the data held about them; a "Download my activity" button on
+   the profile page can reuse `getUserEvents`.
+
+### Effort, on top of the framework
+
+- Read functions: about half a day.
+- Admin page: 1–1.5 days.
+- Linking pre-sign-up visits: about half a day.
+
+## Open question (answered)
+
+_Who will read this data?_ Admins, in a built-in admin view, starting with
+the per-user activity page above. SQL views or Metabase can still be added
+for ad-hoc analysis.
