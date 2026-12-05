@@ -7,14 +7,20 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "bin": {
+    "analytics": "./bin/analytics.mjs"
+  },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "pg": "^8.23.0",
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@types/node": "^20",
+    "@types/pg": "^8.15.0",
     "typescript": "^5",
     "vitest": "^4.1.10"
   }
