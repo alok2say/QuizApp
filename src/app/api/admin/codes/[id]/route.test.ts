@@ -14,14 +14,14 @@ const req = () => new Request('http://localhost/api/admin/codes/c1', { method: '
 describe('/api/admin/codes/[id] (revoke) and /release', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'a1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'a1', role: 'ADMIN', email: 'a@b.com' })
   })
 
   test('401 when logged out, 403 for a USER', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(null)
     expect((await DELETE(req(), ctx)).status).toBe(401)
     expect((await RELEASE(req(), ctx)).status).toBe(401)
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'u1', role: 'USER', email: 'a@b.com' })
     expect((await DELETE(req(), ctx)).status).toBe(403)
     expect((await RELEASE(req(), ctx)).status).toBe(403)
     expect(revokeCode).not.toHaveBeenCalled()

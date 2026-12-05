@@ -27,13 +27,13 @@ describe('POST /api/attempts/[attemptId]/submit', () => {
   })
 
   it('rejects a malformed body', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
     const res = await POST(makeRequest({ answers: 'not-an-array' }), { params: Promise.resolve({ attemptId: 'attempt-1' }) })
     expect(res.status).toBe(400)
   })
 
   it('returns the score on success', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
     vi.mocked(submitAttempt).mockResolvedValue({ ok: true, score: 10, maxScore: 30 })
 
     const res = await POST(
@@ -49,7 +49,7 @@ describe('POST /api/attempts/[attemptId]/submit', () => {
   })
 
   it('passes through an error status from submitAttempt', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
     vi.mocked(submitAttempt).mockResolvedValue({ ok: false, status: 409, error: 'Attempt already submitted.' })
 
     const res = await POST(makeRequest({ answers: [] }), { params: Promise.resolve({ attemptId: 'attempt-1' }) })

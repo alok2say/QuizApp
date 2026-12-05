@@ -23,7 +23,7 @@ describe('POST /api/quizzes/[quizId]/start', () => {
   })
 
   it('returns the attemptId on success', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
     vi.mocked(startAttempt).mockResolvedValue({ ok: true, attemptId: 'attempt-1' })
 
     const res = await POST(makeRequest(), { params: Promise.resolve({ quizId: 'quiz-1' }) })
@@ -34,7 +34,7 @@ describe('POST /api/quizzes/[quizId]/start', () => {
   })
 
   it('passes through the status/body when startAttempt reports a conflict', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
     vi.mocked(startAttempt).mockResolvedValue({
       ok: false,
       status: 409,

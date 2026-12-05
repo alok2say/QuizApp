@@ -1,4 +1,4 @@
-const PUBLIC_PATHS = ['/', '/login', '/signup']
+const PUBLIC_PATHS = ['/', '/login', '/signup', '/contact']
 
 export function isAuthorizedForPath(pathname: string, role: 'USER' | 'ADMIN' | null): boolean {
   if (PUBLIC_PATHS.includes(pathname)) return true

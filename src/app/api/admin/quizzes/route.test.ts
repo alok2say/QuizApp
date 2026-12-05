@@ -44,26 +44,26 @@ describe('POST /api/admin/quizzes', () => {
   })
 
   it('returns 403 when logged in but not an admin', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
     const res = await POST(makeRequest(validBody))
     expect(res.status).toBe(403)
   })
 
   it('returns 400 for a malformed JSON body', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN', email: 'a@b.com' })
     const res = await POST(makeRequest('{not valid json'))
     expect(res.status).toBe(400)
   })
 
   it('returns 400 with validation errors for a semantically invalid quiz', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN', email: 'a@b.com' })
     const res = await POST(makeRequest({ ...validBody, questions: [] }))
     expect(res.status).toBe(400)
     expect(await res.json()).toEqual({ errors: ['Quiz must have at least 1 question.'] })
   })
 
   it('creates the quiz and returns its id on success', async () => {
-    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN' })
+    vi.mocked(getCurrentUser).mockResolvedValue({ id: 'admin-1', role: 'ADMIN', email: 'a@b.com' })
     vi.mocked(createQuizFromJson).mockResolvedValue({ id: 'quiz-1' })
 
     const res = await POST(makeRequest(validBody))
