@@ -5,7 +5,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./next": "./src/next/server.ts",
+    "./next-client": "./src/next/client.tsx",
+    "./browser": "./src/browser/tracker.ts"
   },
   "bin": {
     "analytics": "./bin/analytics.mjs"
@@ -18,9 +21,24 @@
     "pg": "^8.23.0",
     "zod": "^4.4.3"
   },
+  "peerDependencies": {
+    "next": ">=15",
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "next": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@types/node": "^20",
     "@types/pg": "^8.15.0",
+    "@types/react": "^19",
+    "next": "16.3.1",
+    "react": "19.2.8",
     "typescript": "^5",
     "vitest": "^4.1.10"
   }

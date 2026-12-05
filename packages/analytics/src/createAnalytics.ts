@@ -32,6 +32,8 @@ function enabledFromEnv(): boolean {
   return !['false', '0', 'off', 'no'].includes(value ?? '')
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
 const defaultOnError: OnError = (error, info) => console.warn(`[analytics] ${error.message}`, info)
 
 function withTimeout(promise: Promise<void>, ms: number, label: string): Promise<void> {
@@ -99,13 +101,13 @@ export function createAnalytics<E extends EventDefinitions>(options: CreateAnaly
       }
 
       const event: AnalyticsEvent = {
-        id: newId(),
+        id: context.id && UUID.test(context.id) ? context.id : newId(),
         app,
         name,
         userId: context.userId ?? null,
         anonymousId: context.anonymousId ?? null,
         sessionId: context.sessionId ?? null,
-        occurredAt: now(),
+        occurredAt: context.occurredAt ?? now(),
         path: context.path ?? null,
         device: context.device ?? null,
         props: parsed.data as Record<string, unknown>,

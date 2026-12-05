@@ -195,3 +195,29 @@ describe('destinations', () => {
 })
 
 beforeEach(() => vi.clearAllMocks())
+
+describe('forwarded events (from the browser)', () => {
+  test('keep the id and time they were given', async () => {
+    const { analytics, dest } = setup()
+    const at = new Date('2026-12-05T09:00:00Z')
+    await analytics.track('password_changed', {}, { id: '5b0e8f2a-3c1d-4e5f-9a7b-1c2d3e4f5a6b', occurredAt: at })
+    expect(dest.received[0]).toMatchObject({ id: '5b0e8f2a-3c1d-4e5f-9a7b-1c2d3e4f5a6b', occurredAt: at })
+  })
+
+  test('an id that is not a UUID is replaced', async () => {
+    const { analytics, dest } = setup()
+    await analytics.track('password_changed', {}, { id: "x'; drop table" })
+    expect(dest.received[0].id).toBe('evt-1')
+  })
+})
+
+describe('browser-allowed events', () => {
+  test('browserEvent marks a definition; isBrowserEvent reads it', async () => {
+    const { browserEvent, isBrowserEvent } = await import('./defineEvents')
+    const defs = defineEvents({ page_viewed: browserEvent(z.object({ path: z.string() })), quiz_submitted: z.object({}) })
+    expect(isBrowserEvent(defs, 'page_viewed')).toBe(true)
+    expect(isBrowserEvent(defs, 'quiz_submitted')).toBe(false)
+    expect(isBrowserEvent(defs, 'nope')).toBe(false)
+    expect(isBrowserEvent(defs, 'constructor')).toBe(false)
+  })
+})

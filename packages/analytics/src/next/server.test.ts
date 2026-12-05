@@ -1,0 +1,36 @@
+import { describe, expect, test, vi } from 'vitest'
+
+vi.mock('next/server', () => ({ after: vi.fn((task: () => unknown) => void task()) }))
+vi.mock('next/headers', () => ({
+  cookies: vi.fn(async () => ({ get: (name: string) => ({ an_aid: { value: 'anon-1' }, an_sid: { value: 'sess-1' } })[name] })),
+  headers: vi.fn(async () => new Headers({ 'user-agent': 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)' })),
+}))
+
+import { after } from 'next/server'
+import { requestContext, trackAfter } from './server.ts'
+
+describe('requestContext', () => {
+  test('reads the visitor and session cookies and the device', async () => {
+    expect(await requestContext()).toEqual({ anonymousId: 'anon-1', sessionId: 'sess-1', device: 'tablet' })
+  })
+})
+
+describe('trackAfter', () => {
+  test('schedules track to run after the response, with the request context', async () => {
+    const track = vi.fn(async () => {})
+    trackAfter({ track } as never, 'quiz_submitted' as never, { quizId: 'q1' } as never, { userId: 'u1' })
+    expect(after).toHaveBeenCalledTimes(1)
+    await vi.waitFor(() => expect(track).toHaveBeenCalled())
+    expect(track).toHaveBeenCalledWith('quiz_submitted', { quizId: 'q1' }, {
+      anonymousId: 'anon-1', sessionId: 'sess-1', device: 'tablet', userId: 'u1',
+    })
+  })
+
+  test('outside a request (no cookies), it still tracks', async () => {
+    const { cookies } = await import('next/headers')
+    vi.mocked(cookies).mockRejectedValueOnce(new Error('outside request scope'))
+    const track = vi.fn(async () => {})
+    trackAfter({ track } as never, 'x' as never, {} as never)
+    await vi.waitFor(() => expect(track).toHaveBeenCalledWith('x', {}, {}))
+  })
+})

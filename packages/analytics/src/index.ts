@@ -4,7 +4,7 @@ export const PACKAGE_NAME = '@alok2say/analytics'
 
 // Re-exported so apps define events with the same zod the package checks with
 export { z } from 'zod'
-export { defineEvents } from './defineEvents'
+export { browserEvent, defineEvents, isBrowserEvent } from './defineEvents'
 export { createAnalytics, type Analytics, type CreateAnalyticsOptions } from './createAnalytics'
 export { consoleDestination } from './destinations/console'
 export { postgresDestination } from './destinations/postgres.ts'

@@ -23,6 +23,10 @@ export type EventContext = {
   sessionId?: string | null
   path?: string | null
   device?: Device | null
+  // forwarded events (e.g. from the browser) keep their own id and time,
+  // so a resend is stored once. An id that is not a UUID is replaced.
+  id?: string
+  occurredAt?: Date
 }
 
 // Anything that can store or forward events. Takes a list so a destination
