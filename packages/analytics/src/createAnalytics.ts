@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import type { AnalyticsEvent, Destination, EventContext, EventDefinitions, OnError } from './types'
+import type { AnalyticsEvent, Destination, ErrorInfo, EventContext, EventDefinitions, OnError } from './types'
 
 export type CreateAnalyticsOptions<E extends EventDefinitions> = {
   app: string
@@ -22,6 +22,8 @@ export type CreateAnalyticsOptions<E extends EventDefinitions> = {
 
 export type Analytics<E extends EventDefinitions> = {
   track<N extends keyof E & string>(name: N, props: z.input<E[N]>, context?: EventContext): Promise<void>
+  // link a visitor's anonymous id to the user they turned out to be; never throws
+  identify(anonymousId: string | null | undefined, userId: string | null | undefined): Promise<void>
 }
 
 const env = (key: string): string | undefined =>
@@ -73,18 +75,19 @@ export function createAnalytics<E extends EventDefinitions>(options: CreateAnaly
     report(error, { name })
   }
 
-  async function deliver(destination: Destination, event: AnalyticsEvent): Promise<void> {
+  // one destination call with retry + timeout; failures are reported, never thrown
+  async function attempt(destination: Destination, run: () => Promise<void>, info: ErrorInfo): Promise<void> {
     let lastError: unknown
-    for (let attempt = 0; attempt <= retries; attempt++) {
+    for (let i = 0; i <= retries; i++) {
       try {
-        await withTimeout(destination.send([event]), timeoutMs, `destination "${destination.name}"`)
+        await withTimeout(run(), timeoutMs, `destination "${destination.name}"`)
         return
       } catch (error) {
         lastError = error
       }
     }
     const message = lastError instanceof Error ? lastError.message : String(lastError)
-    report(new Error(`destination "${destination.name}" failed: ${message}`), { destination: destination.name, event })
+    report(new Error(`destination "${destination.name}" failed: ${message}`), { destination: destination.name, ...info })
   }
 
   return {
@@ -113,7 +116,15 @@ export function createAnalytics<E extends EventDefinitions>(options: CreateAnaly
         props: parsed.data as Record<string, unknown>,
       }
 
-      await Promise.all(destinations.map((destination) => deliver(destination, event)))
+      await Promise.all(destinations.map((d) => attempt(d, () => d.send([event]), { event })))
+    },
+
+    async identify(anonymousId, userId) {
+      if (!enabled || !anonymousId || !userId) return
+      const link = { app, anonymousId, userId }
+      await Promise.all(
+        destinations.filter((d) => d.identify).map((d) => attempt(d, () => d.identify!(link), {})),
+      )
     },
   }
 }

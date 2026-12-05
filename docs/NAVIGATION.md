@@ -51,6 +51,7 @@ second check.
 | `GET` / `POST /api/admin/codes` | Access codes list / add one |
 | `POST /api/admin/codes/import` | CSV upload |
 | `DELETE /api/admin/codes/[id]` / `POST /api/admin/codes/[id]/release` | Revoke / Release |
+| `POST /api/analytics` | Browser analytics tracker (page views); accepts only `browserEvent`s, user id from the session |
 | `PATCH /api/profile` | Profile details form |
 | `POST /api/profile/password` | Profile password form (checks the current password) |
 | `/api/auth/[...nextauth]` | Login (`signIn`) / Log out (`signOut`, profile page) |

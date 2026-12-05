@@ -34,7 +34,7 @@ describe('POST /api/attempts/[attemptId]/submit', () => {
 
   it('returns the score on success', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'user-1', role: 'USER', email: 'a@b.com' })
-    vi.mocked(submitAttempt).mockResolvedValue({ ok: true, score: 10, maxScore: 30 })
+    vi.mocked(submitAttempt).mockResolvedValue({ ok: true, quizId: 'quiz-1', score: 10, maxScore: 30, seconds: 60 })
 
     const res = await POST(
       makeRequest({ answers: [{ questionId: 'q1', selectedOptionIds: ['a'] }] }),

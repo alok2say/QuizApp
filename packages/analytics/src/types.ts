@@ -34,7 +34,11 @@ export type EventContext = {
 export type Destination = {
   name: string
   send(events: AnalyticsEvent[]): Promise<void>
+  // optional: store "this anonymous visitor is this user" (sign-up, login)
+  identify?(link: IdentityLink): Promise<void>
 }
+
+export type IdentityLink = { app: string; anonymousId: string; userId: string }
 
 export type EventDefinitions = Record<string, z.ZodObject>
 

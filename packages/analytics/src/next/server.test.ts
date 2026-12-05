@@ -7,7 +7,7 @@ vi.mock('next/headers', () => ({
 }))
 
 import { after } from 'next/server'
-import { requestContext, trackAfter } from './server.ts'
+import { identifyAfter, requestContext, trackAfter } from './server.ts'
 
 describe('requestContext', () => {
   test('reads the visitor and session cookies and the device', async () => {
@@ -32,5 +32,24 @@ describe('trackAfter', () => {
     const track = vi.fn(async () => {})
     trackAfter({ track } as never, 'x' as never, {} as never)
     await vi.waitFor(() => expect(track).toHaveBeenCalledWith('x', {}, {}))
+  })
+})
+
+describe('identifyAfter', () => {
+  test("links the request's visitor cookie to the user, after the response", async () => {
+    const identify = vi.fn(async () => {})
+    identifyAfter({ identify } as never, 'u1')
+    await vi.waitFor(() => expect(identify).toHaveBeenCalledWith('anon-1', 'u1'))
+  })
+})
+
+describe('outside Next (scripts, tests)', () => {
+  test('after() throwing: the event is still tracked, nothing thrown', async () => {
+    vi.mocked(after).mockImplementationOnce(() => {
+      throw new Error('after was called outside a request scope')
+    })
+    const track = vi.fn(async () => {})
+    expect(() => trackAfter({ track } as never, 'x' as never, {} as never)).not.toThrow()
+    await vi.waitFor(() => expect(track).toHaveBeenCalled())
   })
 })

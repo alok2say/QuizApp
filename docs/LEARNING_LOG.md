@@ -973,4 +973,25 @@ login, and `/admin/codes` to manage the list.
 - **Header shows who you are:** the email comes from the session (NextAuth
   puts it in the JWT at login), so the header costs no extra database read.
 
+## Analytics framework, steps 1–5 (2026-12-05)
+
+- **A package, not app code:** `packages/analytics` is an npm workspace with
+  its own `package.json` and tests; a test and a lint rule stop it importing
+  from the app, so it can be copied into any other app.
+- **Typed events:** `defineEvents` is the list of everything an app may
+  record. TypeScript catches a misspelt event; zod checks details at runtime
+  and strips any extra field (so an email passed by mistake is never stored).
+- **Never break the app:** every destination call has a retry and a 2 s
+  limit, and failures go to `onError`. In development a malformed event
+  throws so it gets noticed; in production it is dropped and reported.
+- **Two recording models:** server events right after the response
+  (`after()`), browser events store-and-forward (tabs close, phones go
+  offline). Each event gets its id when it happens, so a resend is stored
+  once (`on conflict (id) do nothing`).
+- **Own schema:** `analytics.*` is outside Prisma's `public` schema, so
+  Prisma never sees drift, and Supabase's auto API doesn't expose it.
+- **Trust the server:** the browser endpoint only accepts events marked
+  `browserEvent`, and the user id always comes from the session. A forged
+  `quiz_submitted` from the browser is dropped (checked live).
+
 <!-- Continue appending one entry per step as we go. -->

@@ -33,7 +33,24 @@ export function trackAfter<E extends EventDefinitions, N extends keyof E & strin
   context: EventContext = {},
 ): void {
   const base = requestContext()
-  after(async () => {
+  runAfter(async () => {
     await analytics.track(name, props, { ...(await base), ...context })
   })
+}
+
+// Link this request's visitor cookie to the user (call at sign-up and login)
+export function identifyAfter<E extends EventDefinitions>(analytics: Analytics<E>, userId: string): void {
+  const base = requestContext()
+  runAfter(async () => {
+    await analytics.identify((await base).anonymousId, userId)
+  })
+}
+
+// after() only works inside a Next request; elsewhere (scripts) run it now
+function runAfter(task: () => Promise<void>): void {
+  try {
+    after(task)
+  } catch {
+    void task()
+  }
 }

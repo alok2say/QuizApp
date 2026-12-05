@@ -5,5 +5,8 @@ export default defineConfig({
   plugins: [tsconfigPaths()],
   test: {
     environment: 'node',
+    setupFiles: ['./src/test/setup.ts'],
+    // every test starts with fresh mock call counts
+    clearMocks: true,
   },
 })

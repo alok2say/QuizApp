@@ -5,6 +5,7 @@ vi.mock('@/lib/session', () => ({ getCurrentUser: vi.fn() }))
 vi.mock('@/lib/profile/details', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/lib/profile/details')>()),
   updateDetails: vi.fn(),
+  getProfile: vi.fn(async () => null),
 }))
 
 import { getCurrentUser } from '@/lib/session'

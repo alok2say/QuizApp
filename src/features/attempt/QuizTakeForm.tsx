@@ -90,7 +90,8 @@ function AttemptForm({ quizId, attemptId, quizTitle, questions, remainingSeconds
   const promptRef = useRef<HTMLLegendElement>(null)
   const navigatedRef = useRef(false)
 
-  async function submit() {
+  // trigger: who submitted (the user or the countdown), for analytics
+  async function submit(trigger: 'manual' | 'timer' = 'manual') {
     if (submittedRef.current) return
     submittedRef.current = true
     setSubmitting(true)
@@ -100,6 +101,7 @@ function AttemptForm({ quizId, attemptId, quizTitle, questions, remainingSeconds
         questionId: q.id,
         selectedOptionIds: answersRef.current[q.id] ?? [],
       })),
+      trigger,
     }
 
     const res = await fetch(`/api/attempts/${attemptId}/submit`, {
@@ -119,7 +121,7 @@ function AttemptForm({ quizId, attemptId, quizTitle, questions, remainingSeconds
   }
 
   const onTimeUp = useEffectEvent(() => {
-    submit()
+    submit('timer')
   })
 
   // Derive time left from a fixed deadline so the clock can't drift or be
@@ -288,7 +290,7 @@ function AttemptForm({ quizId, attemptId, quizTitle, questions, remainingSeconds
           </div>
           <div className="justify-self-end sm:order-3">
             {isLast ? (
-              <Button size="lg" onClick={submit} disabled={submitting}>
+              <Button size="lg" onClick={() => submit('manual')} disabled={submitting}>
                 {submitting ? 'Submitting…' : 'Submit answers'}
               </Button>
             ) : (

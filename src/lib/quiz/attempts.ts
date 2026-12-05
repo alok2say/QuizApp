@@ -32,7 +32,7 @@ export async function startAttempt(quizId: string, userId: string): Promise<Star
 export type SubmitAnswerInput = { questionId: string; selectedOptionIds: string[] }
 
 export type SubmitAttemptResult =
-  | { ok: true; score: number; maxScore: number }
+  | { ok: true; quizId: string; score: number; maxScore: number; seconds: number }
   | { ok: false; status: 403 | 404 | 409; error: string }
 
 export async function submitAttempt(
@@ -95,7 +95,7 @@ export async function submitAttempt(
     data: { score, submittedAt, completionSeconds, isLeaderboardEligible: isCurrentEligible },
   })
 
-  return { ok: true, score, maxScore }
+  return { ok: true, quizId: attempt.quizId, score, maxScore, seconds: completionSeconds }
 }
 
 async function resolveLeaderboardEligibility(

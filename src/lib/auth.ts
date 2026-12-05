@@ -1,6 +1,6 @@
 import { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
-import { verifyCredentials } from '@/lib/credentials'
+import { logIn } from '@/lib/logIn'
 import { clientIp } from '@/lib/accessCodes/rateLimit'
 
 export const authOptions: NextAuthOptions = {
@@ -17,7 +17,7 @@ export const authOptions: NextAuthOptions = {
         if (!credentials?.identifier || !credentials?.password) return null
         const forwardedFor = req.headers?.['x-forwarded-for']
         const ip = clientIp(Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor)
-        return verifyCredentials(credentials.identifier, credentials.password, ip)
+        return logIn(credentials.identifier, credentials.password, ip)
       },
     }),
   ],

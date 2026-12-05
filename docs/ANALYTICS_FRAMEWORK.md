@@ -1,6 +1,7 @@
 # Analytics framework: approach and storage
 
-_Proposal, written 2026-12-05. Not built yet._
+_Written 2026-12-05. Built in `packages/analytics` (`@alok2say/analytics`)
+and wired into the quiz app; see "As built" at the end._
 
 ## Goal
 
@@ -355,3 +356,33 @@ Under the hood it's a single query:
 _Who will read this data?_ Admins, in a built-in admin view, starting with
 the per-user activity page above. SQL views or Metabase can still be added
 for ad-hoc analysis.
+
+## As built (2026-12-05)
+
+Where the real code differs from the proposal above, the code wins:
+
+- **Package:** `packages/analytics`, an npm workspace package. Entry points:
+  `@alok2say/analytics` (core, Postgres), `/next` (`trackAfter`,
+  `identifyAfter`, `createAnalyticsRoute`), `/next-client`
+  (`<AnalyticsPageViews />`, `useTrack`), `/browser` (the queue).
+- **Recording model:** server events are written right after the response
+  (`after()`); browser events use a store-and-forward queue (tab +
+  localStorage, every 5 s or 10 events, `sendBeacon` on leave).
+- **Table changes:** `analytics.events` also has `received_at` (server time
+  of storage); the per-user index is `(app, user_id, occurred_at desc)`.
+- **Catalog changes** (`src/lib/analytics/events.ts` is the source of truth):
+  - `quiz_started` carries `quizId, attemptId` (attempt number is derived in
+    reports, not stored).
+  - `leaderboard_viewed` is recorded on the server (more reliable); the only
+    browser event is `page_viewed`.
+  - A failed password change is its own event, `password_change_failed`
+    `{ reason: 'wrong_current' }`, instead of a reason on `password_changed`.
+  - `quiz_submitted.trigger` comes from the quiz page (`timer` when the
+    countdown submits); anything else is treated as `manual`.
+- **Visitors:** cookies `an_aid` (1 year) and `an_sid` (30 min, renewed while
+  active), set by the browser tracker. Sign-up and login write
+  `analytics.identities`.
+- **Settings:** `ANALYTICS_ENABLED`, `ANALYTICS_DATABASE_URL` (see
+  `.env.example`). Tables: `npx analytics migrate`.
+- **Tests:** the app's tests mock `@/lib/analytics` (`src/test/setup.ts`), so
+  `npm test` never writes events.

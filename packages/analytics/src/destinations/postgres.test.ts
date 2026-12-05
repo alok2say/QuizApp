@@ -48,3 +48,14 @@ describe('postgresDestination', () => {
     await expect(destination.send([event('e1')])).rejects.toThrow(/ANALYTICS_DATABASE_URL or DATABASE_URL/)
   })
 })
+
+describe('postgresDestination.identify', () => {
+  test('stores the link once', async () => {
+    const query = vi.fn().mockResolvedValue({ rows: [] })
+    await postgresDestination({ pool: { query } as never }).identify!({ app: 'quiz-app', anonymousId: 'a1', userId: 'u1' })
+    expect(query).toHaveBeenCalledWith(
+      'insert into analytics.identities (app, anonymous_id, user_id) values ($1, $2, $3) on conflict do nothing',
+      ['quiz-app', 'a1', 'u1'],
+    )
+  })
+})

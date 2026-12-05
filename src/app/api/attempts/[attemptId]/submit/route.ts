@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { getCurrentUser } from '@/lib/session'
 import { submitAttempt } from '@/lib/quiz/attempts'
+import { record } from '@/lib/analytics'
 
 const submitSchema = z.object({
   answers: z.array(
@@ -9,6 +10,8 @@ const submitSchema = z.object({
       selectedOptionIds: z.array(z.string()),
     }),
   ),
+  // set by the quiz page when its countdown submits; analytics only
+  trigger: z.enum(['manual', 'timer']).catch('manual').default('manual'),
 })
 
 export async function POST(
@@ -33,5 +36,7 @@ export async function POST(
     return Response.json({ error: result.error }, { status: result.status })
   }
 
-  return Response.json({ score: result.score, maxScore: result.maxScore }, { status: 200 })
+  const { quizId, score, maxScore, seconds } = result
+  record('quiz_submitted', { quizId, attemptId, score, maxScore, seconds, trigger: parsed.data.trigger }, { userId: user.id })
+  return Response.json({ score, maxScore }, { status: 200 })
 }

@@ -221,3 +221,30 @@ describe('browser-allowed events', () => {
     expect(isBrowserEvent(defs, 'constructor')).toBe(false)
   })
 })
+
+describe('identify', () => {
+  test('sends the link to destinations that store links', async () => {
+    const identify = vi.fn(async () => {})
+    const { analytics } = setup({ destinations: [{ name: 'pg', send: async () => {}, identify }, memory()] })
+    await analytics.identify('anon-1', 'u1')
+    expect(identify).toHaveBeenCalledWith({ app: 'quiz-app', anonymousId: 'anon-1', userId: 'u1' })
+  })
+
+  test('missing either id, or turned off: nothing', async () => {
+    const identify = vi.fn(async () => {})
+    const { analytics } = setup({ destinations: [{ name: 'pg', send: async () => {}, identify }] })
+    await analytics.identify(null, 'u1')
+    await analytics.identify('anon-1', null)
+    const off = setup({ enabled: false, destinations: [{ name: 'pg', send: async () => {}, identify }] })
+    await off.analytics.identify('anon-1', 'u1')
+    expect(identify).not.toHaveBeenCalled()
+  })
+
+  test('a failing link is retried, then reported, never thrown', async () => {
+    const identify = vi.fn().mockRejectedValue(new Error('db down'))
+    const { analytics, onError } = setup({ destinations: [{ name: 'pg', send: async () => {}, identify }] })
+    await expect(analytics.identify('anon-1', 'u1')).resolves.toBeUndefined()
+    expect(identify).toHaveBeenCalledTimes(2)
+    expect(onError.mock.calls[0][0].message).toMatch(/pg.*db down/)
+  })
+})

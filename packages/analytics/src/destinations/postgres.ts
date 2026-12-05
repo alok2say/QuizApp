@@ -31,5 +31,12 @@ export function postgresDestination({ pool }: { pool?: Queryable } = {}): Destin
         params,
       )
     },
+    async identify({ app, anonymousId, userId }) {
+      own ??= createPool()
+      await own.query(
+        'insert into analytics.identities (app, anonymous_id, user_id) values ($1, $2, $3) on conflict do nothing',
+        [app, anonymousId, userId],
+      )
+    },
   }
 }
