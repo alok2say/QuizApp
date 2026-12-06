@@ -646,6 +646,37 @@ green (124 tests, lint, tsc, build). Dev server was running on :3000.
      same machine, production build, logins from
      `.env.pref.local`); watch `load:library-doc` LCP and
      `nav:library->doc` settled.
+6. **Handoff 2026-12-06: page switching still isn't instant — investigate
+   next session.** The user still sees a delay when tapping header links /
+   moving between pages (production build, `npm run build && npm start`).
+   - **Where things stand on `main` (`10b757d`):** `loading.tsx` only on
+     `admin/users/[id]/activity`; admin home shows a skeleton only when its
+     3-minute server cache (`createTtlCache`, `src/lib/cache/`) is empty,
+     plus "Refresh now" (skeleton under the header while it runs); PDF
+     viewer lazy-loaded. No browser/router cache (`staleTimes`) — the user
+     rejected it because it's app-wide.
+   - **What's known:** every page is per-request (`ƒ`), because the root
+     layout reads the session (`getCurrentUser` in `src/app/layout.tsx`).
+     Without a `loading.tsx` a click shows nothing until the server has
+     rendered the page: measured 13–180 ms on localhost prod (quizzes ~90,
+     profile ~90, leaderboard ~145–185), more in dev, on a phone over
+     Wi-Fi, and on a page's first compile. With a `loading.tsx` the screen
+     changes in ~5 ms, but React holds the content ≥ ~300 ms, so fast
+     pages got slower; that's why the skeletons were pruned.
+   - **Ideas to investigate, in order:** (1) find out *where* the user feels
+     it — which links, Mac or phone, dev or prod — and measure that case
+     (`PERF_THROTTLE=1` for a phone); (2) instant tap feedback without
+     Suspense: a thin top progress bar started on any in-app link click,
+     or Next's `useLinkStatus` on `NavLink`, so content isn't held 300 ms;
+     (3) take the session read out of the root layout (header login state
+     via `useSession`/a small client part) so public pages can be static
+     and prefetched; (4) check the per-page server time (add timing logs)
+     for the slowest pages.
+   - **Measuring:** `scripts/perf-benchmark.py` (see its docstring); logins
+     in `.env.pref.local` (gitignored; the filename is `pref`, not `perf`);
+     reference captures in `.perf/` (`baseline`, `pruned`, `lazy-pdf`;
+     `dev-now` is the dev server). The commit/settled `nav:*` rows are the
+     ones that show tap delay.
 
 Side questions already answered this session (don't need to re-explain
 unless asked again): Next.js's dev server is separate from Vite — Vite is
