@@ -1,4 +1,4 @@
-import { TrackedPdfReader } from './TrackedPdfReader'
+import { LazyPdfReader } from './LazyPdfReader'
 import type { LibraryDocument } from '@/lib/library/catalog'
 
 // The reader fills the whole window under the site header. The title stays
@@ -9,7 +9,7 @@ export function DocumentView({ doc }: { doc: LibraryDocument }) {
       <h1 className="sr-only">{doc.title}</h1>
       <div className="relative min-h-96 flex-1">
         {/* keyed so moving between documents re-initializes the viewer */}
-        <TrackedPdfReader key={doc.slug} slug={doc.slug} src={doc.src} style={{ position: 'absolute', inset: 0 }} />
+        <LazyPdfReader key={doc.slug} slug={doc.slug} src={doc.src} style={{ position: 'absolute', inset: 0 }} />
       </div>
     </main>
   )
