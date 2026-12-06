@@ -15,6 +15,7 @@ Zod 4, Vitest 4.
 - `npm test` (Vitest) · `npm run lint` · `npx tsc --noEmit`
 - `npx prisma migrate dev` · `npx prisma generate`
 - Visual check: `python scripts/visual-snapshots.py` (writes to `.snapshots/`)
+- Perf check: `python3 scripts/perf-benchmark.py capture|compare` (prod build; writes to `.perf/`)
 
 ## Code map (layered — keep this separation)
 - `src/app/` — routes only: auth checks, data loading, redirects. Renders

@@ -1036,4 +1036,20 @@ login, and `/admin/codes` to manage the list.
   `crypto.getRandomValues()`, which works everywhere, and sets the v4
   version/variant bits so ids look the same either way.
 
+## Performance benchmark script (2026-12-06)
+
+- **Measure before optimizing:** `scripts/perf-benchmark.py` records a
+  baseline so each performance change can be shown to help, not assumed.
+- **Two kinds of speed:** a full page load (TTFB, FCP, LCP, JS size) and
+  clicking an in-app link (time until the URL and UI change, time until the
+  page stops changing). The click numbers are what `loading.tsx` and
+  Suspense improve; full loads mostly don't show them.
+- **Medians, warm-up discarded:** single runs vary a lot, so each
+  measurement runs 7 times after one throwaway run and the p50 is compared.
+  Under 10% difference is treated as noise.
+- **Production build only:** `next dev` compiles pages on first visit, so
+  the script warns when it detects the dev server.
+- **Reuse, don't copy:** it loads `visual-snapshots.py` for the page list,
+  logins and the guard that blocks writes to the API.
+
 <!-- Continue appending one entry per step as we go. -->
