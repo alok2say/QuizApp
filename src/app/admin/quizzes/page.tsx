@@ -8,7 +8,7 @@ export default async function AdminQuizzesPage() {
   if (!user) {
     redirect('/login')
   }
-  // belt-and-suspenders: middleware already blocks non-admins on /admin/*
+  // belt-and-suspenders: the proxy already blocks non-admins on /admin/*
   if (user.role !== 'ADMIN') {
     notFound()
   }

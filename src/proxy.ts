@@ -3,7 +3,8 @@ import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 import { isAuthorizedForPath } from '@/lib/authorization'
 
-export async function middleware(request: NextRequest) {
+// Next 16 "proxy" (formerly middleware): runs before matching routes.
+export async function proxy(request: NextRequest) {
   const token = await getToken({ req: request, secret: process.env.NEXTAUTH_SECRET })
   const role = (token?.role as 'USER' | 'ADMIN' | undefined) ?? null
 
