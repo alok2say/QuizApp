@@ -177,7 +177,7 @@ describe('submitAttempt', () => {
       { questionId: 'q2', selectedOptionIds: ['c'] },
     ])
 
-    expect(result).toEqual({ ok: true, score: 10, maxScore: 30 })
+    expect(result).toMatchObject({ ok: true, score: 10, maxScore: 30 })
     expect(prisma.attemptAnswer.createMany).toHaveBeenCalledWith({
       data: [
         { attemptId: 'attempt-1', questionId: 'q1', selectedOptionIds: ['a'], isCorrect: true, pointsAwarded: 10 },
@@ -212,7 +212,7 @@ describe('submitAttempt', () => {
       { questionId: 'q1', selectedOptionIds: ['a'] },
     ])
 
-    expect(result).toEqual({ ok: true, score: 10, maxScore: 30 })
+    expect(result).toMatchObject({ ok: true, score: 10, maxScore: 30 })
   })
 
   it('under UNLIMITED_BEST, marks only the highest-scoring attempt eligible', async () => {

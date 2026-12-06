@@ -1,6 +1,7 @@
 # Analytics framework: approach and storage
 
-_Proposal, written 2026-12-05. Not built yet._
+_Written 2026-12-05. Built in `packages/analytics` (`@alok2say/analytics`)
+and wired into the quiz app; see "As built" at the end._
 
 ## Goal
 
@@ -355,3 +356,54 @@ Under the hood it's a single query:
 _Who will read this data?_ Admins, in a built-in admin view, starting with
 the per-user activity page above. SQL views or Metabase can still be added
 for ad-hoc analysis.
+
+## As built (2026-12-05)
+
+Where the real code differs from the proposal above, the code wins:
+
+- **Package:** `packages/analytics`, an npm workspace package. Entry points:
+  `@alok2say/analytics` (core, Postgres), `/next` (`trackAfter`,
+  `identifyAfter`, `createAnalyticsRoute`), `/next-client`
+  (`<AnalyticsPageViews />`, `useTrack`), `/browser` (the queue).
+- **Recording model:** server events are written right after the response
+  (`after()`); browser events use a store-and-forward queue (tab +
+  localStorage, every 5 s or 10 events, `sendBeacon` on leave).
+- **Table changes:** `analytics.events` also has `received_at` (server time
+  of storage); the per-user index is `(app, user_id, occurred_at desc)`.
+- **Catalog changes** (`src/lib/analytics/events.ts` is the source of truth):
+  - `quiz_started` carries `quizId, attemptId` (attempt number is derived in
+    reports, not stored).
+  - `leaderboard_viewed` is recorded on the server (more reliable); the only
+    browser event is `page_viewed`.
+  - A failed password change is its own event, `password_change_failed`
+    `{ reason: 'wrong_current' }`, instead of a reason on `password_changed`.
+  - `quiz_submitted.trigger` comes from the quiz page (`timer` when the
+    countdown submits); anything else is treated as `manual`.
+- **Visitors:** cookies `an_aid` (1 year) and `an_sid` (30 min, renewed while
+  active), set by the browser tracker. Sign-up and login write
+  `analytics.identities`.
+- **Settings:** `ANALYTICS_ENABLED`, `ANALYTICS_DATABASE_URL` (see
+  `.env.example`). Tables: `npx analytics migrate`.
+- **Tests:** the app's tests mock `@/lib/analytics` (`src/test/setup.ts`), so
+  `npm test` never writes events.
+- **Reading one user (step 6):** `createAnalyticsReader({ app, timeZone })`
+  gives `getUserEvents(userId, { from, to, names, limit, cursor })` (newest
+  first, at most 200 a page, keyset cursor) and `getUserSummary(userId)`
+  (first/last seen, total, active days in `timeZone`, counts per event,
+  before-sign-up count). Visits from before sign-up are included only if
+  nobody was logged in, the browser was later linked to this user, and they
+  happened before that link; they come back with `beforeSignup: true`.
+- **Admin pages (step 7):** `/admin/users` (search by email) and
+  `/admin/users/[id]/activity` (summary, quiz progress from `Attempt`,
+  plain-words activity list, filters in the URL, Load older). The codes list
+  links each "claimed by" person to their activity. All dates in the app are
+  now shown in IST (`src/lib/format.ts`).
+- **Review fixes (2026-12-06):**
+  - The analytics pool reports a dropped connection instead of crashing the
+    app, gives up connecting after 2 s and closes idle connections after 10 s.
+  - `/api/analytics` allows 60 requests a minute per IP (in memory, per
+    server instance); over that it answers 429 and stores nothing.
+  - Only **sign-up** links a browser to a user (not login), and a visit from
+    before sign-up belongs to the nearest sign-up after it on that browser,
+    so on a shared browser each person gets only their own earlier visits.
+

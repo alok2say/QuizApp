@@ -4,7 +4,18 @@ export function formatDuration(totalSeconds: number): string {
   return `${minutes}:${String(seconds % 60).padStart(2, '0')}`
 }
 
-// "5 Dec 2026", in UTC so server and tests agree
+// Users and admins are in India, so every date in the app is shown in IST
+export const APP_TIME_ZONE = 'Asia/Kolkata'
+
+const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: APP_TIME_ZONE })
+const TIME = new Intl.DateTimeFormat('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: APP_TIME_ZONE })
+
+// "5 Dec 2026"
 export function formatDate(date: Date): string {
-  return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date)
+  return DATE.format(date)
+}
+
+// "5 Dec 2026, 7:49 pm"
+export function formatDateTime(date: Date): string {
+  return `${DATE.format(date)}, ${TIME.format(date)}`
 }

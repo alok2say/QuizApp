@@ -1,5 +1,7 @@
 import { notFound } from 'next/navigation'
 import { getDocument } from '@/lib/library/catalog'
+import { getCurrentUser } from '@/lib/session'
+import { record } from '@/lib/analytics'
 import { DocumentView } from '@/features/library/DocumentView'
 
 export default async function LibraryDocumentPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -9,5 +11,7 @@ export default async function LibraryDocumentPage({ params }: { params: Promise<
     notFound()
   }
 
+  // public page: the user id is there only when logged in
+  record('library_doc_opened', { slug }, { userId: (await getCurrentUser())?.id ?? null })
   return <DocumentView doc={doc} />
 }

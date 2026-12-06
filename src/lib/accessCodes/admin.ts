@@ -8,7 +8,7 @@ export type CodeRow = {
   code: string
   createdAt: Date
   claimedAt: Date | null
-  claimedBy: { email: string; name: string | null } | null
+  claimedBy: { id: string; email: string; name: string | null } | null
 }
 
 type Outcome = { ok: true } | { ok: false; status: 404 | 409; error: string }
@@ -17,7 +17,7 @@ type Outcome = { ok: true } | { ok: false; status: 404 | 409; error: string }
 export async function listCodes(): Promise<CodeRow[]> {
   return prisma.accessCode.findMany({
     orderBy: { createdAt: 'desc' },
-    select: { id: true, code: true, createdAt: true, claimedAt: true, claimedBy: { select: { email: true, name: true } } },
+    select: { id: true, code: true, createdAt: true, claimedAt: true, claimedBy: { select: { id: true, email: true, name: true } } },
   })
 }
 

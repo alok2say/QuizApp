@@ -4,6 +4,8 @@ import "./globals.css";
 import { Providers } from "./providers";
 import { getCurrentUser } from "@/lib/session";
 import { SiteHeader } from "@/features/site/SiteHeader";
+import { SiteFooter } from "@/features/site/SiteFooter";
+import { AnalyticsPageViews } from "@alok2say/analytics/next-client";
 import { signupMode, signupPath } from "@/lib/signupMode";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +28,9 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <Providers>
           <SiteHeader user={user} signupHref={signupPath(signupMode())} />
           {children}
+          <SiteFooter />
+          {/* records a page view on every navigation (posts to /api/analytics) */}
+          <AnalyticsPageViews />
         </Providers>
       </body>
     </html>

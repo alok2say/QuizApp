@@ -26,7 +26,7 @@ describe('listCodes', () => {
     const args = vi.mocked(prisma.accessCode.findMany).mock.calls[0][0]
     expect(args?.orderBy).toEqual({ createdAt: 'desc' })
     expect(args?.select).not.toHaveProperty('passwordHash')
-    expect(args?.select?.claimedBy).toEqual({ select: { email: true, name: true } })
+    expect(args?.select?.claimedBy).toEqual({ select: { id: true, email: true, name: true } })
   })
 })
 

@@ -1,4 +1,4 @@
-import { Page, PageHeader } from '@/ui'
+import { BackLink, Page, PageHeader } from '@/ui'
 import { QuizJsonEditor } from './QuizJsonEditor'
 
 // New and edit share this screen; the editor needs the wide column for long JSON lines
@@ -15,6 +15,7 @@ export function QuizEditorView({
 }) {
   return (
     <Page width="wide">
+      <BackLink href="/admin/quizzes">Quizzes</BackLink>
       <PageHeader title={heading} />
       <QuizJsonEditor initialJson={initialJson} submitUrl={submitUrl} method={method} />
     </Page>

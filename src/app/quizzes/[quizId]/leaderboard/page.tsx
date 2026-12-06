@@ -1,6 +1,7 @@
 import { redirect, notFound } from 'next/navigation'
 import { getCurrentUser } from '@/lib/session'
 import { getLeaderboard } from '@/lib/quiz/queries'
+import { record } from '@/lib/analytics'
 import { LeaderboardView } from '@/features/attempt/LeaderboardView'
 
 export default async function LeaderboardPage({
@@ -20,5 +21,6 @@ export default async function LeaderboardPage({
     notFound()
   }
 
+  record('leaderboard_viewed', { quizId }, { userId: user.id })
   return <LeaderboardView board={result} viewerId={user.id} quizId={quizId} />
 }
