@@ -1138,4 +1138,20 @@ login, and `/admin/codes` to manage the list.
   closures, made once when `loadOverview.ts` is first loaded): emptied by
   a restart or rebuild, shared by every admin on that server.
 
+## "Refresh now" on the admin home (2026-12-06)
+
+- **A server action, `refreshAdminStats`:** it forgets the three cached
+  parts (`forgetAdminStats`, built on the cache's new `clear()`) and
+  redirects to `/admin`, which then reads everything again. Redirecting
+  keeps the URL plain, so a browser reload doesn't force another refresh.
+- **Actions are public endpoints:** anyone can POST to one, so it checks
+  the admin role itself, like the pages do.
+- **No `<form>` here:** the button sits in the header's `<p>`, and HTML
+  doesn't allow a form inside a paragraph (the browser would split it and
+  React would report a hydration error). The button calls the action in a
+  `useTransition` and shows "Refreshing…" with a spinning icon.
+- **The skeleton doesn't show during a refresh:** the action's response
+  brings the finished page, so the spinner is the feedback. Checked on the
+  production build: 3:01 pm became 3:02 pm, URL `/admin`, no console errors.
+
 <!-- Continue appending one entry per step as we go. -->

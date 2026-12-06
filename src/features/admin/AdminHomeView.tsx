@@ -7,6 +7,7 @@ import { STATS_TTL_MS, type HealthStatus } from '@/lib/admin/overview'
 import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { IconBadge, Page, PageHeader, PageSkeleton, type Tone } from '@/ui'
+import { RefreshStatsButton } from './RefreshStatsButton'
 
 const STATUS: Record<HealthStatus, { word: string; dot: string }> = {
   ok: { word: 'OK', dot: 'bg-success' },
@@ -50,9 +51,12 @@ export function AdminHomeView({ overview }: { overview: AdminOverview }) {
       <PageHeader
         title="Admin"
         description={
-          "Manage the platform and see how it's doing." +
-          // the counts, usage and summary come from memory; say how old they are
-          (statsAsOf ? ` Numbers from ${formatTime(statsAsOf)}, refreshed every ${STATS_TTL_MS / 60_000} minutes.` : '')
+          <>
+            {"Manage the platform and see how it's doing." +
+              // the counts, usage and summary come from memory; say how old they are
+              (statsAsOf ? ` Numbers from ${formatTime(statsAsOf)}, refreshed every ${STATS_TTL_MS / 60_000} minutes.` : '')}{' '}
+            <RefreshStatsButton />
+          </>
         }
       />
 

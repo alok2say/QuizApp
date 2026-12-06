@@ -118,10 +118,18 @@ export function createAdminOverviewLoader({ statsTtlMs = STATS_TTL_MS } = {}) {
     return cardsCache.isFresh(now) && platformCache.isFresh(now) && summaryCache.isFresh(now)
   }
 
-  return { load, statsFresh }
+  // "Refresh now": forget every cached number, so the next load reads them all
+  function forget() {
+    cardsCache.clear()
+    platformCache.clear()
+    summaryCache.clear()
+  }
+
+  return { load, statsFresh, forget }
 }
 
 // The one the admin page uses: its memory lives as long as the server process
 const adminOverview = createAdminOverviewLoader()
 export const loadAdminOverview = adminOverview.load
 export const adminStatsFresh = adminOverview.statsFresh
+export const forgetAdminStats = adminOverview.forget

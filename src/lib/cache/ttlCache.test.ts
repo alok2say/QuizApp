@@ -48,4 +48,13 @@ describe('createTtlCache', () => {
     expect(cache.isFresh(at(180))).toBe(false)
     expect(load).toHaveBeenCalledTimes(1)
   })
+
+  test('clear forgets the value, so the next get loads again', async () => {
+    const cache = createTtlCache<number>(180_000)
+    const load = vi.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(2)
+    await cache.get(at(0), load)
+    cache.clear()
+    expect(cache.isFresh(at(1))).toBe(false)
+    expect(await cache.get(at(1), load)).toEqual({ value: 2, at: at(1) })
+  })
 })
