@@ -1077,4 +1077,26 @@ login, and `/admin/codes` to manage the list.
 - **Tests hold a promise open:** to prove two things run at once, a test
   leaves one query unresolved and checks the other has already started.
 
+## Pruning loading screens (2026-12-06)
+
+- **Measured, not assumed:** with `loading.tsx` on every route, a click
+  changed the screen in ~5 ms instead of 13–426 ms, but the real content
+  then landed at ~307 ms on almost every page, even ones that used to
+  finish in 13 ms. The same ~300 ms across very different pages points at
+  React, not the server: once a Suspense fallback is shown, React holds the
+  content back about 300 ms so a skeleton doesn't just flash.
+- **Rule of thumb:** a skeleton only pays off on a page slower than about
+  300 ms. Locally that is the admin home and user activity; everything else
+  is back to no `loading.tsx`.
+- **Route group to scope it:** `loading.tsx` covers its folder and
+  everything under it, so `src/app/admin/loading.tsx` would have slowed
+  every admin page. The admin home moved to `src/app/admin/(home)/`; a
+  folder in parentheses doesn't appear in the URL, so it is still `/admin`.
+- **Result vs baseline:** home→admin settles in 312 ms instead of 426
+  (−27%) and responds in 5 ms; users→activity responds in 7 ms instead of
+  340; the fast routes are unchanged.
+- **Noise:** a second capture ran slower across the board, pages whose
+  code hadn't changed included. Compare the min as well as the p50, and
+  capture back to back when a difference matters.
+
 <!-- Continue appending one entry per step as we go. -->
