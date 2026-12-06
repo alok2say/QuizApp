@@ -12,8 +12,32 @@ export type AnalyticsRouteOptions<E extends EventDefinitions> = {
   events: E
   // the logged-in user's id from the app's own session; never trusted from the body
   getUserId: (request: Request) => Promise<string | null> | string | null
+  // requests per IP per window; default 60 a minute; false turns it off.
+  // Kept in memory per server instance: it stops a runaway script, not a
+  // determined attacker spread over many instances.
+  rateLimit?: { max: number; windowMs: number } | false
   now?: () => Date
 }
+
+// Fixed-window counter per key, in memory
+function windowLimiter({ max, windowMs }: { max: number; windowMs: number }) {
+  const hits = new Map<string, { start: number; count: number }>()
+  return (key: string, at: number): boolean => {
+    if (hits.size > 10_000) {
+      for (const [k, v] of hits) if (at - v.start >= windowMs) hits.delete(k)
+    }
+    const entry = hits.get(key)
+    if (!entry || at - entry.start >= windowMs) {
+      hits.set(key, { start: at, count: 1 })
+      return true
+    }
+    entry.count += 1
+    return entry.count <= max
+  }
+}
+
+const clientIp = (request: Request) =>
+  request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip')?.trim() || 'unknown'
 
 type Incoming = { name: string; props: Record<string, unknown>; id?: unknown; occurredAt?: unknown; path?: unknown }
 
@@ -29,9 +53,13 @@ export function createAnalyticsRoute<E extends EventDefinitions>({
   analytics,
   events,
   getUserId,
+  rateLimit = { max: 60, windowMs: 60_000 },
   now = () => new Date(),
 }: AnalyticsRouteOptions<E>) {
+  const allow = rateLimit ? windowLimiter(rateLimit) : () => true
+
   return async function POST(request: Request): Promise<Response> {
+    if (!allow(clientIp(request), now().getTime())) return new Response(null, { status: 429 })
     if (Number(request.headers.get('content-length') ?? 0) > MAX_BYTES) return new Response(null, { status: 413 })
     // sendBeacon posts text/plain, so read text and parse it ourselves
     const text = await request.text()

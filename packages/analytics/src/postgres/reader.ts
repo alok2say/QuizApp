@@ -67,7 +67,9 @@ export function decodeCursor(cursor: string): { at: Date; id: string } {
 }
 
 // This user's events ($2), plus visits from before sign-up: nobody logged in,
-// a browser linked to this user, and earlier than that link was first made
+// a browser linked to this user, and earlier than that link was first made.
+// On a shared browser a visit belongs to the nearest link after it, so a
+// visit followed by someone else's link (before this user's) is theirs.
 const BELONGS_TO_USER = `
   e.app = $1 and (
     e.user_id = $2
@@ -75,6 +77,11 @@ const BELONGS_TO_USER = `
       select 1 from analytics.identities i
       where i.app = e.app and i.user_id = $2 and i.anonymous_id = e.anonymous_id
         and e.occurred_at <= i.first_linked_at
+        and not exists (
+          select 1 from analytics.identities o
+          where o.app = e.app and o.anonymous_id = e.anonymous_id and o.user_id <> $2
+            and o.first_linked_at >= e.occurred_at and o.first_linked_at < i.first_linked_at
+        )
     ))
   )`
 

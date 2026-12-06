@@ -92,3 +92,31 @@ describe('createAnalyticsRoute', () => {
     expect(track).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('rate limit per IP', () => {
+  const fromIp = (ip: string) => req({ events: [page()] }, { 'x-forwarded-for': `${ip}, 10.0.0.1` })
+
+  test('over the limit in the window: 429 and nothing tracked', async () => {
+    let t = NOW.getTime()
+    const POST = createAnalyticsRoute({ analytics, events, getUserId: () => null, now: () => new Date(t), rateLimit: { max: 3, windowMs: 60_000 } })
+    for (let i = 0; i < 3; i++) expect((await POST(fromIp('1.1.1.1'))).status).toBe(204)
+    expect((await POST(fromIp('1.1.1.1'))).status).toBe(429)
+    expect(track).toHaveBeenCalledTimes(3)
+    // another address is not affected
+    expect((await POST(fromIp('2.2.2.2'))).status).toBe(204)
+    // the window passes
+    t += 60_001
+    expect((await POST(fromIp('1.1.1.1'))).status).toBe(204)
+  })
+
+  test('on by default: 60 a minute', async () => {
+    const POST = createAnalyticsRoute({ analytics, events, getUserId: () => null, now: () => NOW })
+    for (let i = 0; i < 60; i++) await POST(fromIp('3.3.3.3'))
+    expect((await POST(fromIp('3.3.3.3'))).status).toBe(429)
+  })
+
+  test('can be turned off', async () => {
+    const POST = createAnalyticsRoute({ analytics, events, getUserId: () => null, now: () => NOW, rateLimit: false })
+    for (let i = 0; i < 70; i++) expect((await POST(fromIp('4.4.4.4'))).status).toBe(204)
+  })
+})

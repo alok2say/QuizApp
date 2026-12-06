@@ -32,7 +32,7 @@ export default async function UserActivityPage({
     if (!(error instanceof Error && /cursor/i.test(error.message))) throw error
   }
   // a tampered or stale cursor: back to the first page with the same filters
-  if (!page) redirect(activityHref(id, filters))
+  if (!page) redirect(activityHref(id, { ...filters, cursor: null }))
 
   const [summary, signup, history] = await Promise.all([
     analyticsReader.getUserSummary(id),

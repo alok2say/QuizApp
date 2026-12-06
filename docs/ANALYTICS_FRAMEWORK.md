@@ -398,4 +398,12 @@ Where the real code differs from the proposal above, the code wins:
   plain-words activity list, filters in the URL, Load older). The codes list
   links each "claimed by" person to their activity. All dates in the app are
   now shown in IST (`src/lib/format.ts`).
+- **Review fixes (2026-12-06):**
+  - The analytics pool reports a dropped connection instead of crashing the
+    app, gives up connecting after 2 s and closes idle connections after 10 s.
+  - `/api/analytics` allows 60 requests a minute per IP (in memory, per
+    server instance); over that it answers 429 and stores nothing.
+  - Only **sign-up** links a browser to a user (not login), and a visit from
+    before sign-up belongs to the nearest sign-up after it on that browser,
+    so on a shared browser each person gets only their own earlier visits.
 

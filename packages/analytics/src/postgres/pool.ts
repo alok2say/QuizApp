@@ -10,7 +10,13 @@ export function resolveConnectionString(env: Env = process.env): string {
   return url
 }
 
-// Small on purpose: a hosted Postgres (e.g. Supabase) caps connections, and the app needs most of them
+// Small on purpose: a hosted Postgres (e.g. Supabase) caps connections, and the app needs most of them.
+// Gives up connecting after 2 s and closes idle connections before a pooler
+// would cut them.
 export function createPool(connectionString = resolveConnectionString()): pg.Pool {
-  return new pg.Pool({ connectionString, max: 3 })
+  const pool = new pg.Pool({ connectionString, max: 3, connectionTimeoutMillis: 2000, idleTimeoutMillis: 10_000 })
+  // An idle connection dropped by the server is emitted as 'error' on the pool;
+  // with no listener Node would crash the whole app. Report it; the pool reconnects.
+  pool.on('error', (error) => console.warn(`[analytics] database connection lost: ${error.message}`))
+  return pool
 }

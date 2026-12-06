@@ -54,6 +54,7 @@ describe('admin user activity page', () => {
     vi.mocked(getCurrentUser).mockResolvedValue(admin)
     vi.mocked(getUserForAdmin).mockResolvedValue(target as never)
     vi.mocked(analyticsReader.getUserEvents).mockRejectedValue(new Error('Invalid analytics cursor'))
-    await expect(open({ type: 'quiz', cursor: 'junk' })).rejects.toThrow('NEXT_REDIRECT /admin/users/u1/activity?type=quiz')
+    // exactly the first page: keeping the bad cursor would redirect forever
+    await expect(open({ type: 'quiz', cursor: 'junk' })).rejects.toThrow(/^NEXT_REDIRECT \/admin\/users\/u1\/activity\?type=quiz$/)
   })
 })

@@ -9,11 +9,12 @@ import { logIn } from './logIn'
 const user = { id: 'u1', email: 'a@b.com', role: 'USER' as const }
 
 describe('logIn', () => {
-  test('email login: login_succeeded and the visitor linked', async () => {
+  test('email login: login_succeeded; the browser is not linked (only sign-up links, see reader)', async () => {
     vi.mocked(verifyCredentials).mockResolvedValue(user)
     expect(await logIn('a@b.com', 'pw', '1.1.1.1')).toEqual(user)
     expect(record).toHaveBeenCalledWith('login_succeeded', { method: 'email' }, { userId: 'u1' })
-    expect(linkVisitor).toHaveBeenCalledWith('u1')
+    // a first login on someone else's browser must not claim their anonymous visits
+    expect(linkVisitor).not.toHaveBeenCalled()
   })
 
   test('code login refused: login_failed mismatch, without the code', async () => {

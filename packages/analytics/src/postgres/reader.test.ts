@@ -40,6 +40,9 @@ describe('getUserEvents', () => {
     expect(sql).toMatch(/e\.user_id = \$2/)
     // before sign-up: nobody logged in, same browser, and before it was first linked
     expect(sql).toMatch(/e\.user_id is null and exists[\s\S]*analytics\.identities[\s\S]*e\.occurred_at <= i\.first_linked_at/)
+    // shared browser: a visit belongs to the nearest link after it, so another
+    // person's link in between claims it
+    expect(sql).toMatch(/not exists \(\s*select 1 from analytics\.identities o[\s\S]*o\.user_id <> \$2[\s\S]*o\.first_linked_at >= e\.occurred_at and o\.first_linked_at < i\.first_linked_at/)
     expect(sql).toMatch(/order by e\.occurred_at desc, e\.id desc/)
     expect(params.slice(0, 2)).toEqual(['quiz-app', 'u1'])
   })
