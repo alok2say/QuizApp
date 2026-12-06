@@ -20,9 +20,9 @@ describe('refreshAdminStats', () => {
     expect(forgetAdminStats).not.toHaveBeenCalled()
   })
 
-  test('admin: the cached numbers are forgotten and the admin home loads again', async () => {
+  test('admin: the cached numbers are forgotten; no redirect (the browser refreshes the page itself)', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue({ id: 'a', role: 'ADMIN', email: 'admin@x.com' })
-    await expect(refreshAdminStats()).rejects.toThrow(/^NEXT_REDIRECT \/admin$/)
+    await expect(refreshAdminStats()).resolves.toBeUndefined()
     expect(forgetAdminStats).toHaveBeenCalledTimes(1)
   })
 })

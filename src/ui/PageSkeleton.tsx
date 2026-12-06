@@ -9,10 +9,24 @@ type Layout = 'list' | 'grid' | 'table' | 'reader'
 export function PageSkeleton({
   width = 'default',
   layout = 'list',
+  bodyOnly = false,
 }: {
   width?: React.ComponentProps<typeof Page>['width']
   layout?: Layout
+  // just the shapes, for under a page header that stays on screen
+  bodyOnly?: boolean
 }) {
+  if (bodyOnly && layout !== 'reader') {
+    return (
+      <div role="status">
+        <span className="sr-only">Loading…</span>
+        <div aria-hidden="true">
+          <Shapes layout={layout} />
+        </div>
+      </div>
+    )
+  }
+
   if (layout === 'reader') {
     // matches DocumentView: the reader fills the window under the header
     return (
@@ -34,13 +48,17 @@ export function PageSkeleton({
             <Skeleton className="h-9 w-56 max-w-full" />
             <Skeleton className="h-5 w-96 max-w-full" />
           </div>
-          {layout === 'grid' && <GridShapes />}
-          {layout === 'table' && <TableShapes />}
-          {layout === 'list' && <ListShapes />}
+          <Shapes layout={layout} />
         </div>
       </div>
     </Page>
   )
+}
+
+function Shapes({ layout }: { layout: Exclude<Layout, 'reader'> }) {
+  if (layout === 'grid') return <GridShapes />
+  if (layout === 'table') return <TableShapes />
+  return <ListShapes />
 }
 
 function ListShapes() {
