@@ -29,10 +29,12 @@ const healthy = { readable: true as const, lastEventAt: new Date('2026-12-06T09:
 const later = (ms: number) => new Date(NOW.getTime() + ms)
 
 // a fresh cache per test, so one test's numbers never leak into the next
-let loadAdminOverview: ReturnType<typeof createAdminOverviewLoader>
+let loader: ReturnType<typeof createAdminOverviewLoader>
+let loadAdminOverview: ReturnType<typeof createAdminOverviewLoader>['load']
 beforeEach(() => {
   vi.clearAllMocks()
-  loadAdminOverview = createAdminOverviewLoader()
+  loader = createAdminOverviewLoader()
+  loadAdminOverview = loader.load
 })
 
 describe('loadAdminOverview', () => {
@@ -167,5 +169,20 @@ describe('loadAdminOverview caching', () => {
     const o = await loadAdminOverview(NOW)
     expect(o.platform).toBeNull()
     expect(o.summary).toContain('Most taken: Sample Quiz (1).')
+  })
+
+  test('statsFresh: true only while every number the page shows is in memory', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    expect(loader.statsFresh(NOW)).toBe(false)
+    await loadAdminOverview(NOW)
+    expect(loader.statsFresh(later(STATS_TTL_MS - 1))).toBe(true)
+    expect(loader.statsFresh(later(STATS_TTL_MS))).toBe(false)
+  })
+
+  test('statsFresh: a part that failed (so it is read again next time) means not fresh', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    vi.mocked(analyticsReader.getPlatformStats).mockRejectedValueOnce(new Error('timeout'))
+    await loadAdminOverview(NOW)
+    expect(loader.statsFresh(later(1))).toBe(false)
   })
 })

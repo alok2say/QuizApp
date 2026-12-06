@@ -1,3 +1,4 @@
+import { Suspense, use } from 'react'
 import Link from 'next/link'
 import { ChartColumn, KeyRound, ListChecks, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -5,7 +6,7 @@ import type { AdminOverview } from '@/lib/admin/loadOverview'
 import { STATS_TTL_MS, type HealthStatus } from '@/lib/admin/overview'
 import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
-import { IconBadge, Page, PageHeader, type Tone } from '@/ui'
+import { IconBadge, Page, PageHeader, PageSkeleton, type Tone } from '@/ui'
 
 const STATUS: Record<HealthStatus, { word: string; dot: string }> = {
   ok: { word: 'OK', dot: 'bg-success' },
@@ -155,6 +156,21 @@ export function AdminHomeView({ overview }: { overview: AdminOverview }) {
       </div>
     </Page>
   )
+}
+
+// Used when the numbers aren't in memory: the skeleton goes out at once and
+// the page streams in when they arrive. When they are in memory the page
+// renders AdminHomeView directly, so there's no skeleton and no wait.
+export function AdminHomeStreamed({ overview }: { overview: Promise<AdminOverview> }) {
+  return (
+    <Suspense fallback={<PageSkeleton width="wide" layout="grid" />}>
+      <AdminHomeWhenRead overview={overview} />
+    </Suspense>
+  )
+}
+
+function AdminHomeWhenRead({ overview }: { overview: Promise<AdminOverview> }) {
+  return <AdminHomeView overview={use(overview)} />
 }
 
 function Tile({ label, value, note }: { label: string; value: string; note: string }) {

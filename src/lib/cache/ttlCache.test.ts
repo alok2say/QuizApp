@@ -38,4 +38,14 @@ describe('createTtlCache', () => {
     expect(await second).toEqual({ value: 5, at: at(0) })
     expect(load).toHaveBeenCalledTimes(1)
   })
+
+  test('isFresh says whether get would answer from memory, without loading anything', async () => {
+    const cache = createTtlCache<number>(180_000)
+    const load = vi.fn(async () => 1)
+    expect(cache.isFresh(at(0))).toBe(false)
+    await cache.get(at(0), load)
+    expect(cache.isFresh(at(179))).toBe(true)
+    expect(cache.isFresh(at(180))).toBe(false)
+    expect(load).toHaveBeenCalledTimes(1)
+  })
 })

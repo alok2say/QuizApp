@@ -1,6 +1,6 @@
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
-import { AdminHomeView } from './AdminHomeView'
+import { AdminHomeStreamed, AdminHomeView } from './AdminHomeView'
 import type { AdminOverview } from '@/lib/admin/loadOverview'
 
 const overview: AdminOverview = {
@@ -58,5 +58,14 @@ describe('AdminHomeView', () => {
   test('says when the numbers were read and that they refresh every 3 minutes; nothing when none are shown', () => {
     expect(html()).toContain('Numbers from 7:49 pm, refreshed every 3 minutes.')
     expect(html({ ...overview, cards: null, platform: null, summary: null, statsAsOf: null })).not.toContain('Numbers from')
+  })
+})
+
+describe('AdminHomeStreamed', () => {
+  test('while the numbers are being read: the skeleton, not the page', () => {
+    const out = renderToString(<AdminHomeStreamed overview={new Promise<AdminOverview>(() => {})} />)
+    expect(out).toContain('role="status"')
+    expect(out).toContain('Loading…')
+    expect(out).not.toContain('Manage Quizzes')
   })
 })
