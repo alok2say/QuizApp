@@ -12,6 +12,7 @@ const overview: AdminOverview = {
   ],
   platform: { dau: 4, mau: 11, visitorsTotal: 40, visitors30d: 25, firstEventAt: new Date('2026-12-05T14:19:25Z') },
   summary: ['3 sign-ups (↑ from 1): 2 with an access code, 1 with email.', 'No refused logins.'],
+  statsAsOf: new Date('2026-12-05T14:19:25Z'),
 }
 const html = (o: AdminOverview = overview) => renderToStaticMarkup(<AdminHomeView overview={o} />)
 
@@ -52,5 +53,10 @@ describe('AdminHomeView', () => {
 
   test('no MAU yet: no division by zero', () => {
     expect(html({ ...overview, platform: { ...overview.platform!, dau: 0, mau: 0 } })).toMatch(/DAU\/MAU[\s\S]*?>—</)
+  })
+
+  test('says when the numbers were read and that they refresh every 3 minutes; nothing when none are shown', () => {
+    expect(html()).toContain('Numbers from 7:49 pm, refreshed every 3 minutes.')
+    expect(html({ ...overview, cards: null, platform: null, summary: null, statsAsOf: null })).not.toContain('Numbers from')
   })
 })

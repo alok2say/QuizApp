@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('@/lib/prisma', () => ({
   prisma: {
@@ -21,10 +21,19 @@ vi.mock('@/lib/analytics/reader', () => ({
 
 import { prisma } from '@/lib/prisma'
 import { analyticsReader } from '@/lib/analytics/reader'
-import { loadAdminOverview } from './loadOverview'
+import { createAdminOverviewLoader, STATS_TTL_MS } from './loadOverview'
 
 const NOW = new Date('2026-12-06T10:00:00Z')
 const healthy = { readable: true as const, lastEventAt: new Date('2026-12-06T09:57:00Z'), pendingMigrations: [] }
+
+const later = (ms: number) => new Date(NOW.getTime() + ms)
+
+// a fresh cache per test, so one test's numbers never leak into the next
+let loadAdminOverview: ReturnType<typeof createAdminOverviewLoader>
+beforeEach(() => {
+  vi.clearAllMocks()
+  loadAdminOverview = createAdminOverviewLoader()
+})
 
 describe('loadAdminOverview', () => {
   test('everything up: cards, three green checks, numbers and summary', async () => {
@@ -93,6 +102,70 @@ describe('loadAdminOverview', () => {
     const o = await loading
     expect(o.cards).not.toBeNull()
     expect(o.platform?.mau).toBe(2)
+    expect(o.summary).toContain('Most taken: Sample Quiz (1).')
+  })
+})
+
+describe('loadAdminOverview caching', () => {
+  test('numbers are kept for 3 minutes', () => {
+    expect(STATS_TTL_MS).toBe(180_000)
+  })
+
+  test('within 3 minutes counts, usage and summary come from memory; health is checked every time', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    const first = await loadAdminOverview(NOW)
+    const second = await loadAdminOverview(later(STATS_TTL_MS - 1))
+    expect(second.cards).toEqual(first.cards)
+    expect(second.summary).toEqual(first.summary)
+    expect(second.statsAsOf).toEqual(NOW)
+    expect(prisma.quiz.count).toHaveBeenCalledTimes(1)
+    expect(analyticsReader.getPlatformStats).toHaveBeenCalledTimes(1)
+    expect(analyticsReader.countEvents).toHaveBeenCalledTimes(2) // this week and last, once
+    expect(prisma.$queryRaw).toHaveBeenCalledTimes(2)
+    expect(analyticsReader.getHealth).toHaveBeenCalledTimes(2)
+  })
+
+  test('after 3 minutes everything is read again', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    await loadAdminOverview(NOW)
+    const o = await loadAdminOverview(later(STATS_TTL_MS))
+    expect(prisma.quiz.count).toHaveBeenCalledTimes(2)
+    expect(analyticsReader.countEvents).toHaveBeenCalledTimes(4)
+    expect(o.statsAsOf).toEqual(later(STATS_TTL_MS))
+  })
+
+  test('a part that failed is not kept: the next load tries it again', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    vi.mocked(prisma.quiz.count).mockRejectedValueOnce(new Error('timeout'))
+    vi.mocked(analyticsReader.countEvents).mockRejectedValueOnce(new Error('timeout'))
+    const first = await loadAdminOverview(NOW)
+    expect(first.cards).toBeNull()
+    expect(first.summary).toBeNull()
+    const second = await loadAdminOverview(later(10_000))
+    expect(second.cards).not.toBeNull()
+    expect(second.summary).not.toBeNull()
+  })
+
+  test('database down: no counts, even ones still in memory', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    await loadAdminOverview(NOW)
+    vi.mocked(prisma.$queryRaw).mockRejectedValueOnce(new Error('connection refused'))
+    const o = await loadAdminOverview(later(10_000))
+    expect(o.cards).toBeNull()
+    expect(o.health[0]).toMatchObject({ name: 'Database', status: 'down' })
+  })
+
+  test('nothing shown, nothing dated: statsAsOf is null', async () => {
+    vi.mocked(prisma.$queryRaw).mockRejectedValueOnce(new Error('connection refused'))
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue({ readable: false, error: 'no table' })
+    expect((await loadAdminOverview(NOW)).statsAsOf).toBeNull()
+  })
+
+  test('usage and summary fail on their own: one failing still shows the other', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    vi.mocked(analyticsReader.getPlatformStats).mockRejectedValueOnce(new Error('timeout'))
+    const o = await loadAdminOverview(NOW)
+    expect(o.platform).toBeNull()
     expect(o.summary).toContain('Most taken: Sample Quiz (1).')
   })
 })

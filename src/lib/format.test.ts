@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatDate, formatDateTime, formatDuration } from './format'
+import { formatDate, formatDateTime, formatDuration, formatTime } from './format'
 
 describe('formatDuration', () => {
   it('formats seconds as m:ss', () => {
@@ -26,5 +26,11 @@ describe('formatDate', () => {
 describe('formatDateTime', () => {
   it('date and 12-hour time in India time', () => {
     expect(formatDateTime(new Date('2026-12-05T14:19:25Z'))).toBe('5 Dec 2026, 7:49 pm')
+  })
+})
+
+describe('formatTime', () => {
+  it('the time of day in IST', () => {
+    expect(formatTime(new Date('2026-12-05T14:19:25Z'))).toBe('7:49 pm')
   })
 })

@@ -1,8 +1,11 @@
 import type { PlatformStats, Window } from '@alok2say/analytics'
 import { prisma } from '@/lib/prisma'
+import { createTtlCache } from '@/lib/cache/ttlCache'
 import { analyticsReader } from '@/lib/analytics/reader'
 import { quizTitles } from '@/lib/admin/users'
-import { analyticsChecks, buildExecutiveSummary, databaseCheck, type HealthCheck, type WeekStats } from './overview'
+import { analyticsChecks, buildExecutiveSummary, databaseCheck, STATS_TTL_MS, type HealthCheck, type WeekStats } from './overview'
+
+export { STATS_TTL_MS }
 
 export type AdminOverview = {
   // null when the database doesn't answer
@@ -11,6 +14,9 @@ export type AdminOverview = {
   // null when analytics can't be read
   platform: PlatformStats | null
   summary: string[] | null
+  // when the cards, usage and summary shown were read (the oldest of them);
+  // null when none of them is shown
+  statsAsOf: Date | null
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
@@ -44,50 +50,68 @@ async function weekStats(window: Window): Promise<WeekStats> {
   }
 }
 
-async function countCards(now: Date): Promise<AdminOverview['cards']> {
-  return Promise.all([
+type Cards = NonNullable<AdminOverview['cards']>
+
+async function countCards(now: Date): Promise<Cards> {
+  const [quizzes, codesUsed, codesTotal, users, usersNew7d] = await Promise.all([
     prisma.quiz.count(),
     prisma.accessCode.count({ where: { claimedByUserId: { not: null } } }),
     prisma.accessCode.count(),
     prisma.user.count(),
     prisma.user.count({ where: { createdAt: { gte: new Date(now.getTime() - WEEK_MS) } } }),
   ])
-    .then(([quizzes, codesUsed, codesTotal, users, usersNew7d]) => ({ quizzes, codesUsed, codesTotal, users, usersNew7d }))
-    .catch(() => null)
+  return { quizzes, codesUsed, codesTotal, users, usersNew7d }
 }
 
-// Everything the admin home shows, computed on load. Each part fails on its
-// own: a down database or analytics store turns its check red, the rest shows.
-// The database side and the analytics side run at the same time; within the
-// analytics side, the platform numbers and both weeks run at the same time.
-export async function loadAdminOverview(now = new Date()): Promise<AdminOverview> {
-  const dbPing = pingDatabase()
-  // started with the ping, not after it; thrown away if the ping fails
-  const counts = countCards(now)
+async function readSummary(now: Date, dbPing: ReturnType<typeof pingDatabase>): Promise<string[]> {
+  const current = { from: new Date(now.getTime() - WEEK_MS), to: now }
+  const previous = { from: new Date(now.getTime() - 2 * WEEK_MS), to: current.from }
+  const [thisWeek, lastWeek] = await Promise.all([weekStats(current), weekStats(previous)])
+  const db = await dbPing
+  const titles = db.ok && thisWeek.topQuiz ? await quizTitles([thisWeek.topQuiz.value]).catch(() => new Map()) : new Map()
+  return buildExecutiveSummary(thisWeek, lastWeek, titles)
+}
 
-  const analytics = analyticsReader.getHealth().then(async (health) => {
-    if (!health.readable) return { health, platform: null, summary: null }
-    const current = { from: new Date(now.getTime() - WEEK_MS), to: now }
-    const previous = { from: new Date(now.getTime() - 2 * WEEK_MS), to: current.from }
-    const [platform, summary] = await Promise.all([
-      analyticsReader.getPlatformStats(now).catch(() => null),
-      Promise.all([weekStats(current), weekStats(previous)])
-        .then(async ([thisWeek, lastWeek]) => {
-          const db = await dbPing
-          const titles = db.ok && thisWeek.topQuiz ? await quizTitles([thisWeek.topQuiz.value]).catch(() => new Map()) : new Map()
-          return buildExecutiveSummary(thisWeek, lastWeek, titles)
-        })
-        .catch(() => null),
-    ])
-    return { health, platform, summary }
-  })
+// Everything the admin home shows. Each part fails on its own: a down
+// database or analytics store turns its check red, the rest shows.
+// Health is checked on every load; the counts and the analytics numbers
+// come from memory for STATS_TTL_MS. What's read runs at the same time:
+// the database side alongside the analytics side, the platform numbers
+// alongside both weeks. A failed part is shown as unavailable and isn't
+// kept, so the next load tries it again.
+export function createAdminOverviewLoader({ statsTtlMs = STATS_TTL_MS } = {}) {
+  const cardsCache = createTtlCache<Cards>(statsTtlMs)
+  const platformCache = createTtlCache<PlatformStats>(statsTtlMs)
+  const summaryCache = createTtlCache<string[]>(statsTtlMs)
 
-  const [db, cards, { health: analyticsHealth, platform, summary }] = await Promise.all([dbPing, counts, analytics])
+  return async function loadAdminOverview(now = new Date()): Promise<AdminOverview> {
+    const dbPing = pingDatabase()
+    // started with the ping, not after it; not shown if the ping fails
+    const cards = cardsCache.get(now, () => countCards(now)).catch(() => null)
 
-  return {
-    cards: db.ok ? cards : null,
-    health: [databaseCheck(db), ...analyticsChecks(analyticsHealth, now)],
-    platform,
-    summary,
+    const analytics = analyticsReader.getHealth().then(async (health) => {
+      // an unreadable store isn't queried
+      if (!health.readable) return { health, platform: null, summary: null }
+      const [platform, summary] = await Promise.all([
+        platformCache.get(now, () => analyticsReader.getPlatformStats(now)).catch(() => null),
+        summaryCache.get(now, () => readSummary(now, dbPing)).catch(() => null),
+      ])
+      return { health, platform, summary }
+    })
+
+    const [db, cached, { health: analyticsHealth, platform, summary }] = await Promise.all([dbPing, cards, analytics])
+    const shownCards = db.ok ? cached : null
+    const times = [shownCards?.at, platform?.at, summary?.at].filter((t): t is Date => t !== undefined)
+
+    return {
+      cards: shownCards?.value ?? null,
+      health: [databaseCheck(db), ...analyticsChecks(analyticsHealth, now)],
+      platform: platform?.value ?? null,
+      summary: summary?.value ?? null,
+      statsAsOf: times.length ? new Date(Math.min(...times.map((t) => t.getTime()))) : null,
+    }
   }
 }
+
+// The one the admin page uses: its memory lives as long as the server process
+export const loadAdminOverview = createAdminOverviewLoader()

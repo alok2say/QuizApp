@@ -1,5 +1,9 @@
 import type { AnalyticsHealth } from '@alok2say/analytics'
 
+// Counts, usage and the summary change slowly, so the admin home keeps them
+// this long; the health checks run on every load
+export const STATS_TTL_MS = 180_000
+
 // Pure rules for the admin home: health colours and the executive summary
 export type HealthStatus = 'ok' | 'warn' | 'down'
 export type HealthCheck = { name: string; status: HealthStatus; detail: string }

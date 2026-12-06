@@ -1099,4 +1099,25 @@ login, and `/admin/codes` to manage the list.
   code hadn't changed included. Compare the min as well as the p50, and
   capture back to back when a difference matters.
 
+## Caching the admin home numbers for 3 minutes (2026-12-06)
+
+- **Why:** `/admin` ran 22 queries on every load and every click back to
+  it. The counts, usage and weekly summary barely change minute to minute;
+  only the health checks need to be live ("Checked when this page loaded").
+- **A small in-memory cache, not Next's:** `'use cache'` in Next 16 needs
+  the app-wide `cacheComponents` setting, which changes how every page
+  renders. `unstable_cache` stores results as JSON, which would turn the
+  `Date` in the platform stats into a string. `createTtlCache` in
+  `src/lib/cache/` keeps the real objects, per server process.
+- **Each part has its own cache:** counts, usage and summary each fail on
+  their own, as before; a failure is shown as unavailable and isn't kept,
+  so the next load retries it. Callers that arrive during a load share it.
+- **Time is passed in:** the cache compares against the `now` the caller
+  passes, so tests use fixed dates instead of fake timers.
+- **Say how old it is:** the admin home reads "Numbers from 2:47 pm,
+  refreshed every 3 minutes."
+- **Result:** after the first load, a reload makes 3 queries (the health
+  checks) instead of 22. Checked on the production build: reloads within
+  3 minutes kept the 2:47 pm numbers; after 181 s they were read again.
+
 <!-- Continue appending one entry per step as we go. -->

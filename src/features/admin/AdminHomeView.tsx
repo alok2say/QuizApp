@@ -2,8 +2,8 @@ import Link from 'next/link'
 import { ChartColumn, KeyRound, ListChecks, type LucideIcon } from 'lucide-react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import type { AdminOverview } from '@/lib/admin/loadOverview'
-import type { HealthStatus } from '@/lib/admin/overview'
-import { formatDate } from '@/lib/format'
+import { STATS_TTL_MS, type HealthStatus } from '@/lib/admin/overview'
+import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { IconBadge, Page, PageHeader, type Tone } from '@/ui'
 
@@ -15,7 +15,7 @@ const STATUS: Record<HealthStatus, { word: string; dot: string }> = {
 
 // Admin home: the way into every admin tool, plus how the platform is doing
 export function AdminHomeView({ overview }: { overview: AdminOverview }) {
-  const { cards, health, platform, summary } = overview
+  const { cards, health, platform, summary, statsAsOf } = overview
   const unavailable = 'count unavailable'
   const tools: { href: string; title: string; text: string; count: string; icon: LucideIcon; tone: Tone }[] = [
     {
@@ -46,7 +46,14 @@ export function AdminHomeView({ overview }: { overview: AdminOverview }) {
 
   return (
     <Page width="wide">
-      <PageHeader title="Admin" description="Manage the platform and see how it's doing." />
+      <PageHeader
+        title="Admin"
+        description={
+          "Manage the platform and see how it's doing." +
+          // the counts, usage and summary come from memory; say how old they are
+          (statsAsOf ? ` Numbers from ${formatTime(statsAsOf)}, refreshed every ${STATS_TTL_MS / 60_000} minutes.` : '')
+        }
+      />
 
       <ul className="mb-10 grid gap-4 md:grid-cols-3">
         {tools.map((tool) => (
