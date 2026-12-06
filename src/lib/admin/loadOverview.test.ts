@@ -72,4 +72,27 @@ describe('loadAdminOverview', () => {
     expect(o.summary).toBeNull()
     expect(o.cards).not.toBeNull()
   })
+
+  test('counts, platform numbers and weekly numbers load together, not one after another', async () => {
+    vi.clearAllMocks()
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    // hold the database ping and the platform stats open
+    let releasePing!: () => void
+    vi.mocked(prisma.$queryRaw).mockImplementationOnce((() => new Promise((resolve) => { releasePing = () => resolve([{ '?column?': 1 }]) })) as never)
+    let releasePlatform!: () => void
+    vi.mocked(analyticsReader.getPlatformStats).mockImplementationOnce(
+      () => new Promise((resolve) => { releasePlatform = () => resolve({ dau: 1, mau: 2, visitorsTotal: 2, visitors30d: 2, firstEventAt: NOW }) }),
+    )
+    const loading = loadAdminOverview(NOW)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    // neither waits for the ping, and the weekly numbers don't wait for the platform stats
+    expect(prisma.quiz.count).toHaveBeenCalled()
+    expect(analyticsReader.countEvents).toHaveBeenCalled()
+    releasePing()
+    releasePlatform()
+    const o = await loading
+    expect(o.cards).not.toBeNull()
+    expect(o.platform?.mau).toBe(2)
+    expect(o.summary).toContain('Most taken: Sample Quiz (1).')
+  })
 })
