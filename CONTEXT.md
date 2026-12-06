@@ -620,6 +620,27 @@ green (124 tests, lint, tsc, build). Dev server was running on :3000.
      confirm (irreversible).
    - Client error-body handling is done (`readErrorBody`, `a162757`);
      the server side (clean `409`) is what remains.
+5. PDF document page speed (`/library/[slug]`), **parked by the user
+   2026-12-06 to pick up later.** The page loads 2.2 MB of JS (about
+   1.7 MB is the PDF viewer; other pages are ~550 KB) and the PDF appears
+   at LCP ~472 ms (`.perf/pruned.json`).
+   - **Tried and rejected: lazy-loading the viewer** (`next/dynamic`,
+     `ssr: false`), branch `perf/lazy-pdf-reader`, commit `4318dd5`, do
+     not merge. JS needed before the page is ready dropped from 2.2 MB to
+     548 KB, but the PDF appeared later: LCP 472 → 760 ms, the
+     library→doc click 51 → 356 ms. The PDF *is* the page's main
+     content, so deferring the viewer only lengthens the chain, and the
+     placeholder hits the same ~300 ms reveal hold as `loading.tsx`.
+   - **Recommended next, in order:** (1) `<link rel="preload">` the PDF
+     from the page's server render so it downloads alongside the
+     viewer's JS; (2) make the PDFs lighter (compress / linearize so the
+     first page draws before the whole file arrives; check sizes in
+     `public/pdfs` first); (3) check whether `@alok2say/pdf-reader` can
+     draw only the first page or two up front.
+   - Measure each with `scripts/perf-benchmark.py` against
+     `.perf/pruned.json` (same machine, production build, logins from
+     `.env.pref.local`); watch `load:library-doc` LCP and
+     `nav:library->doc` settled.
 
 Side questions already answered this session (don't need to re-explain
 unless asked again): Next.js's dev server is separate from Vite — Vite is

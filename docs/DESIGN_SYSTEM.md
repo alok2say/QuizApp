@@ -11,7 +11,8 @@ src/features/<area>/     Views and behaviour; built from @/components/ui with
                          Tailwind classes.
 src/components/ui/       shadcn components (generated, ours to edit).
 src/ui/                  App-level layout shadcn doesn't have:
-                         Page, PageHeader, EmptyState, NavLink.
+                         Page, PageHeader, EmptyState, NavLink,
+                         PageSkeleton (what each route's loading.tsx shows).
 src/app/globals.css      The theme: shadcn's CSS variables, light and dark.
 ```
 

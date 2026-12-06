@@ -44,37 +44,50 @@ async function weekStats(window: Window): Promise<WeekStats> {
   }
 }
 
+async function countCards(now: Date): Promise<AdminOverview['cards']> {
+  return Promise.all([
+    prisma.quiz.count(),
+    prisma.accessCode.count({ where: { claimedByUserId: { not: null } } }),
+    prisma.accessCode.count(),
+    prisma.user.count(),
+    prisma.user.count({ where: { createdAt: { gte: new Date(now.getTime() - WEEK_MS) } } }),
+  ])
+    .then(([quizzes, codesUsed, codesTotal, users, usersNew7d]) => ({ quizzes, codesUsed, codesTotal, users, usersNew7d }))
+    .catch(() => null)
+}
+
 // Everything the admin home shows, computed on load. Each part fails on its
 // own: a down database or analytics store turns its check red, the rest shows.
+// The database side and the analytics side run at the same time; within the
+// analytics side, the platform numbers and both weeks run at the same time.
 export async function loadAdminOverview(now = new Date()): Promise<AdminOverview> {
-  const [db, analyticsHealth] = await Promise.all([pingDatabase(), analyticsReader.getHealth()])
+  const dbPing = pingDatabase()
+  // started with the ping, not after it; thrown away if the ping fails
+  const counts = countCards(now)
 
-  const cards = db.ok
-    ? await Promise.all([
-        prisma.quiz.count(),
-        prisma.accessCode.count({ where: { claimedByUserId: { not: null } } }),
-        prisma.accessCode.count(),
-        prisma.user.count(),
-        prisma.user.count({ where: { createdAt: { gte: new Date(now.getTime() - WEEK_MS) } } }),
-      ])
-        .then(([quizzes, codesUsed, codesTotal, users, usersNew7d]) => ({ quizzes, codesUsed, codesTotal, users, usersNew7d }))
-        .catch(() => null)
-    : null
-
-  let platform: PlatformStats | null = null
-  let summary: string[] | null = null
-  if (analyticsHealth.readable) {
+  const analytics = analyticsReader.getHealth().then(async (health) => {
+    if (!health.readable) return { health, platform: null, summary: null }
     const current = { from: new Date(now.getTime() - WEEK_MS), to: now }
     const previous = { from: new Date(now.getTime() - 2 * WEEK_MS), to: current.from }
-    platform = await analyticsReader.getPlatformStats(now).catch(() => null)
-    try {
-      const [thisWeek, lastWeek] = await Promise.all([weekStats(current), weekStats(previous)])
-      const titles = db.ok && thisWeek.topQuiz ? await quizTitles([thisWeek.topQuiz.value]).catch(() => new Map()) : new Map()
-      summary = buildExecutiveSummary(thisWeek, lastWeek, titles)
-    } catch {
-      summary = null
-    }
-  }
+    const [platform, summary] = await Promise.all([
+      analyticsReader.getPlatformStats(now).catch(() => null),
+      Promise.all([weekStats(current), weekStats(previous)])
+        .then(async ([thisWeek, lastWeek]) => {
+          const db = await dbPing
+          const titles = db.ok && thisWeek.topQuiz ? await quizTitles([thisWeek.topQuiz.value]).catch(() => new Map()) : new Map()
+          return buildExecutiveSummary(thisWeek, lastWeek, titles)
+        })
+        .catch(() => null),
+    ])
+    return { health, platform, summary }
+  })
 
-  return { cards, health: [databaseCheck(db), ...analyticsChecks(analyticsHealth, now)], platform, summary }
+  const [db, cards, { health: analyticsHealth, platform, summary }] = await Promise.all([dbPing, counts, analytics])
+
+  return {
+    cards: db.ok ? cards : null,
+    health: [databaseCheck(db), ...analyticsChecks(analyticsHealth, now)],
+    platform,
+    summary,
+  }
 }

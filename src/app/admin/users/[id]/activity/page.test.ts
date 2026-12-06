@@ -78,4 +78,19 @@ describe('admin user activity page', () => {
     // exactly the first page: keeping the bad cursor would redirect forever
     await expect(open({ type: 'quiz', cursor: 'junk' })).rejects.toThrow(/^NEXT_REDIRECT \/admin\/users\/u1\/activity\?type=quiz$/)
   })
+
+  test('the user lookup and every analytics read start together, not one after another', async () => {
+    vi.clearAllMocks()
+    vi.mocked(getCurrentUser).mockResolvedValue(admin)
+    let releaseUser!: () => void
+    vi.mocked(getUserForAdmin).mockImplementationOnce(() => new Promise((resolve) => { releaseUser = () => resolve(target as never) }))
+    vi.mocked(analyticsReader.getUserEvents).mockResolvedValue({ events: [], nextCursor: null })
+    const loading = open()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    // the first page, the signup lookup and the PDF events
+    expect(vi.mocked(analyticsReader.getUserEvents).mock.calls).toHaveLength(3)
+    expect(analyticsReader.getUserSummary).toHaveBeenCalled()
+    releaseUser()
+    await expect(loading).resolves.toBeTruthy()
+  })
 })

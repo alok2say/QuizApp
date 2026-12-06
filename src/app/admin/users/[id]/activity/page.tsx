@@ -22,26 +22,26 @@ export default async function UserActivityPage({
   if (viewer.role !== 'ADMIN') notFound()
 
   const { id } = await params
-  const user = await getUserForAdmin(id)
-  if (!user) notFound()
-
   const filters = parseActivityFilters(await searchParams)
-  let page: Awaited<ReturnType<typeof analyticsReader.getUserEvents>> | null = null
-  try {
-    page = await analyticsReader.getUserEvents(id, { names: filters.names, from: filters.from, cursor: filters.cursor, limit: 50 })
-  } catch (error) {
-    if (!(error instanceof Error && /cursor/i.test(error.message))) throw error
-  }
-  // a tampered or stale cursor: back to the first page with the same filters
-  if (!page) redirect(activityHref(id, { ...filters, cursor: null }))
 
-  const [summary, signup, history, pdfEvents] = await Promise.all([
+  // every read starts at once; the 404 and bad-cursor checks come after
+  const rest = Promise.all([
     analyticsReader.getUserSummary(id),
     analyticsReader.getUserEvents(id, { names: ['signup_completed'], limit: 1 }),
     getQuizHistory(id),
     allPdfEvents(id),
   ])
-  const titles = await quizTitles(page.events.flatMap((e) => (typeof e.props.quizId === 'string' ? [e.props.quizId] : [])))
+  // until it is awaited below: a failure there must not crash the process
+  rest.catch(() => {})
+  const [user, page] = await Promise.all([getUserForAdmin(id), firstPage(id, filters)])
+  if (!user) notFound()
+  // a tampered or stale cursor: back to the first page with the same filters
+  if (!page) redirect(activityHref(id, { ...filters, cursor: null }))
+
+  const [[summary, signup, history, pdfEvents], titles] = await Promise.all([
+    rest,
+    quizTitles(page.events.flatMap((e) => (typeof e.props.quizId === 'string' ? [e.props.quizId] : []))),
+  ])
   const method = signup.events[0]?.props.method
 
   return (
@@ -63,6 +63,16 @@ export default async function UserActivityPage({
       reading={summarizeReading(pdfEvents)}
     />
   )
+}
+
+// One page of the activity list; null when the cursor in the address is bad
+async function firstPage(userId: string, filters: ReturnType<typeof parseActivityFilters>) {
+  try {
+    return await analyticsReader.getUserEvents(userId, { names: filters.names, from: filters.from, cursor: filters.cursor, limit: 50 })
+  } catch (error) {
+    if (error instanceof Error && /cursor/i.test(error.message)) return null
+    throw error
+  }
 }
 
 // Every PDF event for this user, 200 at a time (at most 1,000: plenty at this
