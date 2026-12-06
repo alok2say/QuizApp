@@ -14,6 +14,10 @@ export function createTtlCache<T>(ttlMs: number) {
   return {
     // whether get(now) would answer from memory
     isFresh: fresh,
+    // forget the value; the next get loads again
+    clear() {
+      entry = null
+    },
     async get(now: Date, load: () => Promise<T>): Promise<{ value: T; at: Date }> {
       if (entry && fresh(now)) return entry
       if (!loading) {

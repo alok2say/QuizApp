@@ -1,5 +1,7 @@
 import { renderToStaticMarkup, renderToString } from 'react-dom/server'
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
+
+vi.mock('@/lib/admin/refreshStats', () => ({ refreshAdminStats: vi.fn() }))
 import { AdminHomeStreamed, AdminHomeView } from './AdminHomeView'
 import type { AdminOverview } from '@/lib/admin/loadOverview'
 
@@ -53,6 +55,11 @@ describe('AdminHomeView', () => {
 
   test('no MAU yet: no division by zero', () => {
     expect(html({ ...overview, platform: { ...overview.platform!, dau: 0, mau: 0 } })).toMatch(/DAU\/MAU[\s\S]*?>—</)
+  })
+
+  test('a Refresh now button right after the "Numbers from" line, inside the paragraph without a form', () => {
+    expect(html()).not.toContain('<form')
+    expect(html()).toMatch(/refreshed every 3 minutes\.[\s\S]{0,400}<button[^>]*type="button"[^>]*>[\s\S]*?Refresh now/)
   })
 
   test('says when the numbers were read and that they refresh every 3 minutes; nothing when none are shown', () => {

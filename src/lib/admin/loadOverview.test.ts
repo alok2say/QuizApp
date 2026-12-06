@@ -185,4 +185,14 @@ describe('loadAdminOverview caching', () => {
     await loadAdminOverview(NOW)
     expect(loader.statsFresh(later(1))).toBe(false)
   })
+
+  test('forget: everything is read again on the next load', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    await loadAdminOverview(NOW)
+    loader.forget()
+    expect(loader.statsFresh(later(1))).toBe(false)
+    await loadAdminOverview(later(1))
+    expect(prisma.quiz.count).toHaveBeenCalledTimes(2)
+    expect(analyticsReader.getPlatformStats).toHaveBeenCalledTimes(2)
+  })
 })
