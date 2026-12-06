@@ -1,0 +1,75 @@
+import { describe, expect, test, vi } from 'vitest'
+
+vi.mock('@/lib/prisma', () => ({
+  prisma: {
+    $queryRaw: vi.fn(async () => [{ '?column?': 1 }]),
+    quiz: { count: vi.fn(async () => 5) },
+    accessCode: { count: vi.fn(async (args?: { where?: unknown }) => (args?.where ? 3 : 20)) },
+    user: { count: vi.fn(async (args?: { where?: unknown }) => (args?.where ? 2 : 12)) },
+  },
+}))
+vi.mock('@/lib/admin/users', () => ({ quizTitles: vi.fn(async () => new Map([['q1', 'Sample Quiz']])) }))
+vi.mock('@/lib/analytics/reader', () => ({
+  analyticsReader: {
+    getHealth: vi.fn(),
+    getPlatformStats: vi.fn(async () => ({ dau: 1, mau: 2, visitorsTotal: 2, visitors30d: 2, firstEventAt: new Date('2026-12-05T14:19:25Z') })),
+    countEvents: vi.fn(async () => ({ quiz_started: 1, quiz_submitted: 1 })),
+    topValues: vi.fn(async ({ key }: { key: string }) => (key === 'quizId' ? [{ value: 'q1', count: 1 }] : [])),
+    sumValues: vi.fn(async () => ({ count: 1, sums: { score: 0, maxScore: 70 } })),
+  },
+}))
+
+import { prisma } from '@/lib/prisma'
+import { analyticsReader } from '@/lib/analytics/reader'
+import { loadAdminOverview } from './loadOverview'
+
+const NOW = new Date('2026-12-06T10:00:00Z')
+const healthy = { readable: true as const, lastEventAt: new Date('2026-12-06T09:57:00Z'), pendingMigrations: [] }
+
+describe('loadAdminOverview', () => {
+  test('everything up: cards, three green checks, numbers and summary', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    const o = await loadAdminOverview(NOW)
+    expect(o.cards).toEqual({ quizzes: 5, codesUsed: 3, codesTotal: 20, users: 12, usersNew7d: 2 })
+    expect(o.health.map((h) => [h.name, h.status])).toEqual([
+      ['Database', 'ok'],
+      ['Analytics', 'ok'],
+      ['Analytics schema', 'ok'],
+    ])
+    expect(o.platform?.mau).toBe(2)
+    expect(o.summary).toContain('Most taken: Sample Quiz (1).')
+    // this week, then the week before
+    const windows = vi.mocked(analyticsReader.countEvents).mock.calls.map((c) => c[0])
+    expect(windows).toEqual([
+      { from: new Date('2026-11-29T10:00:00Z'), to: NOW },
+      { from: new Date('2026-11-22T10:00:00Z'), to: new Date('2026-11-29T10:00:00Z') },
+    ])
+  })
+
+  test('database down: red, no card counts, the analytics part still shown', async () => {
+    vi.mocked(prisma.$queryRaw).mockRejectedValueOnce(new Error('connection refused'))
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    const o = await loadAdminOverview(NOW)
+    expect(o.cards).toBeNull()
+    expect(o.health[0]).toMatchObject({ name: 'Database', status: 'down' })
+    expect(o.platform).not.toBeNull()
+  })
+
+  test('analytics unreadable: red, no numbers or summary, the rest still shown', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue({ readable: false, error: 'no table' })
+    const o = await loadAdminOverview(NOW)
+    expect(o.health[1]).toMatchObject({ name: 'Analytics', status: 'down' })
+    expect(o.platform).toBeNull()
+    expect(o.summary).toBeNull()
+    expect(o.cards).not.toBeNull()
+    expect(analyticsReader.getPlatformStats).not.toHaveBeenCalled()
+  })
+
+  test('an analytics query failing after the health check: numbers left out, page still loads', async () => {
+    vi.mocked(analyticsReader.getHealth).mockResolvedValue(healthy)
+    vi.mocked(analyticsReader.countEvents).mockRejectedValueOnce(new Error('timeout'))
+    const o = await loadAdminOverview(NOW)
+    expect(o.summary).toBeNull()
+    expect(o.cards).not.toBeNull()
+  })
+})
