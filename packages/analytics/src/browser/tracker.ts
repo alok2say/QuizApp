@@ -137,6 +137,18 @@ export function createBrowserTracker(options: TrackerOptions = {}, deps: Tracker
 }
 
 // The real browser; a no-op outside one (server rendering)
+// crypto.randomUUID exists only on secure pages (https or localhost), so a phone
+// opening the dev server at http://192.168.x.x has none. getRandomValues works
+// everywhere, so build the same RFC 4122 v4 id from it.
+export function newUuid(c: Pick<Crypto, 'getRandomValues'> & { randomUUID?: () => string } = globalThis.crypto): string {
+  if (typeof c.randomUUID === 'function') return c.randomUUID()
+  const b = c.getRandomValues(new Uint8Array(16))
+  b[6] = (b[6] & 0x0f) | 0x40 // version 4
+  b[8] = (b[8] & 0x3f) | 0x80 // variant 10xx
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`
+}
+
 function browserDeps(): TrackerDeps {
   const inBrowser = typeof window !== 'undefined'
   return {
@@ -156,7 +168,7 @@ function browserDeps(): TrackerDeps {
     beacon: (url, body) => (inBrowser && navigator.sendBeacon ? navigator.sendBeacon(url, body) : false),
     fetch: (url, init) => (inBrowser ? fetch(url, init) : Promise.reject(new Error('not in a browser'))),
     now: () => new Date(),
-    newId: () => crypto.randomUUID(),
+    newId: () => newUuid(),
     currentPath: () => (inBrowser ? location.pathname : null),
   }
 }
