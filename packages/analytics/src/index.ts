@@ -13,7 +13,10 @@ export { runMigrations } from './postgres/migrate.ts'
 export { MIGRATIONS, type Migration } from './postgres/migrations.ts'
 export {
   createAnalyticsReader,
+  type AnalyticsHealth,
   type AnalyticsReader,
+  type PlatformStats,
+  type Window,
   type UserEvent,
   type UserEventsOptions,
   type UserSummary,
