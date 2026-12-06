@@ -21,6 +21,11 @@ describe('describeEvent', () => {
     [d('password_changed'), 'Changed password'],
     [d('password_change_failed', { reason: 'wrong_current' }), 'Password change refused: wrong current password'],
     [d('page_viewed', { path: '/quizzes' }, '/quizzes'), 'Viewed /quizzes'],
+    [d('pdf_opened', { slug: 'cardiology-chap-2', pageCount: 8 }), 'Opened the PDF Cardiology, chapter 2 (8 pages)'],
+    [d('pdf_progress', { slug: 'cardiology-chap-2', percent: 50, page: 4, pageCount: 8 }), 'Reached 50% of Cardiology, chapter 2 (page 4 of 8)'],
+    [d('pdf_closed', { slug: 'cardiology-chap-2', pageCount: 8, furthestPage: 6, pagesViewed: 4, percent: 75, seconds: 240, status: 'in_progress' }), 'Read Cardiology, chapter 2 to page 6 of 8 (75%) in 4:00'],
+    [d('pdf_closed', { slug: 'cardiology-chap-2', pageCount: 8, furthestPage: 8, pagesViewed: 8, percent: 100, seconds: 600, status: 'completed' }), 'Read Cardiology, chapter 2 to page 8 of 8 (100%) in 10:00, completed'],
+    [d('pdf_load_failed', { slug: 'cardio-algo', kind: 'timeout' }), "Couldn't load the PDF Cardiology algorithms (timed out)"],
   ])('%s', (actual, expected) => expect(actual).toBe(expected))
 
   test('a quiz that no longer exists: its id is shown', () => {

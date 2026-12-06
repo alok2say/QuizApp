@@ -406,4 +406,13 @@ Where the real code differs from the proposal above, the code wins:
   - Only **sign-up** links a browser to a user (not login), and a visit from
     before sign-up belongs to the nearest sign-up after it on that browser,
     so on a shared browser each person gets only their own earlier visits.
+- **PDF reading (2026-12-06):** browser events `pdf_opened`, `pdf_progress`
+  (25/50/75/100 %, once per session), `pdf_closed` (furthest page, pages
+  viewed, percent, reading time capped at 2 h, status) and
+  `pdf_load_failed`, sent by `TrackedPdfReader` from the viewer's
+  `onLoad` / `onPageChange` / `onError`. A session ends when the reader
+  leaves the document or hides the tab. **Completed = reached the last
+  page.** Slugs must be library documents. Admins see **Library progress**
+  on a user's activity page. Design:
+  `docs/superpowers/specs/2026-12-06-pdf-reading-analytics-design.md`.
 

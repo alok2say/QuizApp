@@ -1009,4 +1009,20 @@ login, and `/admin/codes` to manage the list.
 - **One time zone:** users and admins are in India, so dates are shown in
   IST everywhere and "active days" are counted in IST.
 
+## PDF reading analytics (2026-12-06)
+
+- **No viewer change needed:** `@alok2say/pdf-reader` already reports load,
+  page change and error, so the app just listens (`TrackedPdfReader`).
+- **Milestones plus a summary:** a phone can kill a tab before the summary
+  is sent, so 25/50/75/100 % are sent as they are reached; the admin view
+  takes the furthest page from either.
+- **Sessions end when the tab is hidden:** on phones that is often the
+  last moment the page can send anything. Coming back starts a new session
+  and reading time is per session, so totals add up without double counting.
+- **Logic out of React:** `readingSession` and `readingTracker` are plain
+  modules tested in Node; the component only wires callbacks and listeners.
+- **Refuse what can't be real:** slugs must be library documents, percent
+  0–100, reading time at most 2 h, so a forged request can't fill the table
+  with nonsense.
+
 <!-- Continue appending one entry per step as we go. -->

@@ -13,6 +13,10 @@ const base = {
     { id: 'e1', at: '5 Dec 2026, 7:49 pm', iso: '2026-12-05T14:19:25Z', label: 'Viewed /signup/code', beforeSignup: true, device: 'mobile' },
   ],
   olderHref: '/admin/users/u1/activity?cursor=c1',
+  reading: [
+    { slug: 'cardiology-chap-2', title: 'Cardiology, chapter 2', status: 'in_progress' as const, furthestPage: 6, pageCount: 8, percent: 75, seconds: 240, sessions: 2, lastReadAt: new Date('2026-12-06T05:00:00Z') },
+    { slug: 'cardio-algo', title: 'Cardiology algorithms', status: 'failed' as const, furthestPage: 0, pageCount: 22, percent: 0, seconds: 0, sessions: 0, lastReadAt: new Date('2026-12-06T04:00:00Z') },
+  ],
 }
 
 describe('UserActivityView', () => {
@@ -37,5 +41,18 @@ describe('UserActivityView', () => {
     expect(out).not.toContain('Load older')
     expect(out).toContain('Nothing recorded for these filters.')
     expect(out).toContain('No quiz attempts yet.')
+  })
+})
+
+describe('UserActivityView library progress', () => {
+  test('one row per document: status, furthest page, percent, time, sessions, last read', () => {
+    const out = renderToStaticMarkup(<UserActivityView {...base} />)
+    expect(out).toContain('Library progress')
+    expect(out).toMatch(/Cardiology, chapter 2[\s\S]*?In progress[\s\S]*?6 \/ 8[\s\S]*?75%[\s\S]*?4:00[\s\S]*?2[\s\S]*?6 Dec 2026/)
+    expect(out).toMatch(/Cardiology algorithms[\s\S]*?Couldn.{1,6}t load/)
+  })
+
+  test('no PDF reading yet: says so', () => {
+    expect(renderToStaticMarkup(<UserActivityView {...base} reading={[]} />)).toContain('No PDFs read yet.')
   })
 })

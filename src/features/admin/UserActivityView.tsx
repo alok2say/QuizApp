@@ -5,8 +5,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { UserSummary } from '@alok2say/analytics'
 import { EVENT_GROUPS, RANGES, type Range } from '@/lib/admin/activityFilters'
-import { formatDate, formatDateTime } from '@/lib/format'
+import { formatDate, formatDateTime, formatDuration } from '@/lib/format'
 import type { QuizHistoryItem } from '@/lib/profile/history'
+import type { ReadingRow } from '@/lib/library/readingProgress'
 import { BackLink, EmptyState, Page, PageHeader } from '@/ui'
 
 export type ActivityItem = {
@@ -26,6 +27,7 @@ type Props = {
   filters: { type: string; range: Range }
   items: ActivityItem[]
   olderHref: string | null
+  reading: ReadingRow[]
 }
 
 const TYPE_LABEL: Record<string, string> = {
@@ -38,10 +40,16 @@ const TYPE_LABEL: Record<string, string> = {
   pages: 'Page views',
 }
 const RANGE_LABEL: Record<Range, string> = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', all: 'All time' }
+const READING = {
+  completed: { label: 'Completed', variant: 'default' },
+  in_progress: { label: 'In progress', variant: 'secondary' },
+  opened: { label: 'Opened', variant: 'outline' },
+  failed: { label: "Couldn't load", variant: 'destructive' },
+} as const
 const SELECT = 'h-9 rounded-md border bg-background px-3 text-sm'
 
 // Admin-only: everything recorded for one user. Times are IST.
-export function UserActivityView({ user, signupMethod, summary, history, filters, items, olderHref }: Props) {
+export function UserActivityView({ user, signupMethod, summary, history, filters, items, olderHref, reading }: Props) {
   const counts = summary.countsByName ?? {}
   const started = (counts.quiz_started ?? 0) + (counts.quiz_resumed ?? 0)
   const submitted = counts.quiz_submitted ?? 0
@@ -102,6 +110,49 @@ export function UserActivityView({ user, signupMethod, summary, history, filters
                       <TableCell className="text-right tabular-nums">{h.attempts}</TableCell>
                       <TableCell className="text-right tabular-nums">{h.bestScore ?? '—'}</TableCell>
                       <TableCell>{formatDate(h.lastAttemptedAt)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <h2>Library progress</h2>
+            </CardTitle>
+            <CardDescription>PDF reading, all sessions. Completed means they reached the last page.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {reading.length === 0 ? (
+              <EmptyState>No PDFs read yet.</EmptyState>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Document</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Furthest page</TableHead>
+                    <TableHead className="text-right">Reading time</TableHead>
+                    <TableHead className="text-right">Sessions</TableHead>
+                    <TableHead>Last read</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reading.map((r) => (
+                    <TableRow key={r.slug}>
+                      <TableCell className="font-medium whitespace-normal">{r.title}</TableCell>
+                      <TableCell>
+                        <Badge variant={READING[r.status].variant}>{READING[r.status].label}</Badge>
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {r.furthestPage > 0 ? `${r.furthestPage} / ${r.pageCount} (${r.percent}%)` : '—'}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">{formatDuration(r.seconds)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{r.sessions}</TableCell>
+                      <TableCell>{formatDate(r.lastReadAt)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

@@ -37,3 +37,11 @@ describe('activityHref', () => {
     expect(activityHref('u1', { type: 'quiz', range: '7d', cursor: 'c1' })).toBe('/admin/users/u1/activity?type=quiz&range=7d&cursor=c1')
   })
 })
+
+describe('library filter', () => {
+  test('covers opening a document and PDF reading', () => {
+    expect(parseActivityFilters({ type: 'library' }, NOW).names).toEqual([
+      'library_doc_opened', 'pdf_opened', 'pdf_progress', 'pdf_closed', 'pdf_load_failed',
+    ])
+  })
+})

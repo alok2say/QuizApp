@@ -50,6 +50,27 @@ describe('admin user activity page', () => {
     expect(element.props.items[0]).toMatchObject({ label: 'Started Sample Quiz', at: '5 Dec 2026, 7:49 pm' })
   })
 
+  test('library progress: all of the user\'s PDF events, a page at a time, summarised per document', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue(admin)
+    vi.mocked(getUserForAdmin).mockResolvedValue(target as never)
+    const pdf = (name: string, props: object) => ({ ...event, name, props })
+    vi.mocked(analyticsReader.getUserEvents).mockImplementation(async (_id, options) => {
+      if (options?.names?.includes('pdf_closed')) {
+        return options.cursor
+          ? { events: [pdf('pdf_opened', { slug: 'cardio-algo', pageCount: 22 })] as never, nextCursor: null }
+          : { events: [pdf('pdf_closed', { slug: 'cardiology-chap-2', pageCount: 8, furthestPage: 8, pagesViewed: 8, percent: 100, seconds: 300, status: 'completed' })] as never, nextCursor: 'c2' }
+      }
+      return { events: [], nextCursor: null }
+    })
+    const element = await open()
+    const pdfCalls = vi.mocked(analyticsReader.getUserEvents).mock.calls.filter((c) => c[1]?.names?.includes('pdf_closed'))
+    expect(pdfCalls.map((c) => [c[1]?.limit, c[1]?.cursor ?? null])).toEqual([[200, null], [200, 'c2']])
+    expect(element.props.reading.map((r: { slug: string; status: string }) => [r.slug, r.status])).toEqual([
+      ['cardiology-chap-2', 'completed'],
+      ['cardio-algo', 'opened'],
+    ])
+  })
+
   test('a tampered cursor sends the admin back to the first page, filters kept', async () => {
     vi.mocked(getCurrentUser).mockResolvedValue(admin)
     vi.mocked(getUserForAdmin).mockResolvedValue(target as never)
