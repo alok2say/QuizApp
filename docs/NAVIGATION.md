@@ -38,6 +38,8 @@ second check.
 | Admin quiz list | `/admin/quizzes` | Admin | All quizzes with Edit / Delete |
 | New quiz | `/admin/quizzes/new` | Admin | JSON editor (download / upload) |
 | Edit quiz | `/admin/quizzes/[quizId]/edit` | Admin | Same editor, pre-filled with the quiz's JSON |
+| Users | `/admin/users` | Admin | Search users by email (20 newest with no search) → Activity |
+| User activity | `/admin/users/[id]/activity` | Admin | One user's analytics: summary tiles, quiz progress (from attempts), activity list with event-type and period filters in the URL, Load older. Times in IST |
 | Access codes | `/admin/codes` | Admin | Add / generate a code, CSV upload, list with status, Revoke (unused) / Release (used) |
 | Design system | `/design` | Public, not linked | Every `@/ui` component and color token, for checking a design change (see `docs/DESIGN_SYSTEM.md`) |
 
@@ -66,7 +68,7 @@ second check.
  Shared header on every page (layout.tsx → SiteHeader):
    DemoQuizApp → /        always:     Home · PG Book Club (/library) · Quiz (/quizzes) · Contact (/contact)
                           logged out: + Sign up · Log in (button)
-                          logged in:  + Admin · Codes (ADMIN only) · "Logged in as <email>" ──► /profile
+                          logged in:  + Admin · Codes · Users (ADMIN only) · "Logged in as <email>" ──► /profile
 
  /signup ◄──"Sign up without one" (open mode only) / "Sign up with your code"──► /signup/code
  /signup/code ──success──► signIn(code + password) ──► callbackUrl or / (logged in)

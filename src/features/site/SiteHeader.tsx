@@ -29,6 +29,7 @@ export function SiteHeader({
             <>
               <NavLink href="/admin/quizzes">Admin</NavLink>
               <NavLink href="/admin/codes">Codes</NavLink>
+              <NavLink href="/admin/users">Users</NavLink>
             </>
           )}
           {user ? (

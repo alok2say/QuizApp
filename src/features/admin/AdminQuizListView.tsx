@@ -5,8 +5,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { EmptyState, Page, PageHeader } from '@/ui'
 import { DeleteQuizButton } from './DeleteQuizButton'
+import { formatDate } from '@/lib/format'
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
 export function AdminQuizListView({ quizzes }: { quizzes: AdminQuizListItem[] }) {
   return (
@@ -41,7 +41,7 @@ export function AdminQuizListView({ quizzes }: { quizzes: AdminQuizListItem[] })
                   <TableRow key={quiz.id}>
                     <TableCell className="pl-4 font-medium whitespace-normal">{quiz.title}</TableCell>
                     <TableCell className="text-right tabular-nums">{quiz.questionCount}</TableCell>
-                    <TableCell className="text-muted-foreground">{dateFormat.format(quiz.createdAt)}</TableCell>
+                    <TableCell className="text-muted-foreground">{formatDate(quiz.createdAt)}</TableCell>
                     <TableCell className="pr-4">
                       <div className="flex items-start justify-end gap-1">
                         <Link

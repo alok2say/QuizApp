@@ -994,4 +994,19 @@ login, and `/admin/codes` to manage the list.
   `browserEvent`, and the user id always comes from the session. A forged
   `quiz_submitted` from the browser is dropped (checked live).
 
+## Analytics, steps 6–7: reading one user (2026-12-06)
+
+- **Keyset paging:** "Load older" carries the time and id of the last row
+  shown, not a page number, so new events arriving while an admin reads
+  can't shift rows between pages. A tampered cursor is refused and the page
+  goes back to the first page.
+- **Shared computers:** a visitor cookie belongs to a browser, not a person.
+  Visits from before sign-up count only if nobody was logged in and they
+  came before the browser was linked to this user, and they are labelled
+  "before sign-up (same browser)" so an admin reads them as likely, not certain.
+- **Filters in the address:** plain GET forms, so a filtered view is a link
+  an admin can bookmark or share, and the page needs no client script.
+- **One time zone:** users and admins are in India, so dates are shown in
+  IST everywhere and "active days" are counted in IST.
+
 <!-- Continue appending one entry per step as we go. -->

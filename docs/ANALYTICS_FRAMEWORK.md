@@ -393,3 +393,9 @@ Where the real code differs from the proposal above, the code wins:
   before-sign-up count). Visits from before sign-up are included only if
   nobody was logged in, the browser was later linked to this user, and they
   happened before that link; they come back with `beforeSignup: true`.
+- **Admin pages (step 7):** `/admin/users` (search by email) and
+  `/admin/users/[id]/activity` (summary, quiz progress from `Attempt`,
+  plain-words activity list, filters in the URL, Load older). The codes list
+  links each "claimed by" person to their activity. All dates in the app are
+  now shown in IST (`src/lib/format.ts`).
+

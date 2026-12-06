@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import type { CodeRow } from '@/lib/accessCodes/admin'
 import { Badge } from '@/components/ui/badge'
@@ -11,8 +12,8 @@ import { EmptyState, Page, PageHeader } from '@/ui'
 import { AddCodeForm } from './AddCodeForm'
 import { CodeActions } from './CodeActions'
 import { ImportCodesForm } from './ImportCodesForm'
+import { formatDate } from '@/lib/format'
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 const FILTERS = ['All', 'Unused', 'Used'] as const
 
 export function AccessCodesView({ codes }: { codes: CodeRow[] }) {
@@ -114,8 +115,11 @@ export function AccessCodesView({ codes }: { codes: CodeRow[] }) {
                           <span className="flex flex-wrap items-center gap-2">
                             <Badge>Used</Badge>
                             <span className="text-muted-foreground">
-                              by {row.claimedBy.name ? `${row.claimedBy.name} (${row.claimedBy.email})` : row.claimedBy.email}
-                              {row.claimedAt && ` on ${dateFormat.format(new Date(row.claimedAt))}`}
+                              by{' '}
+                              <Link href={`/admin/users/${row.claimedBy.id}/activity`} className="text-foreground underline underline-offset-4">
+                                {row.claimedBy.name ? `${row.claimedBy.name} (${row.claimedBy.email})` : row.claimedBy.email}
+                              </Link>
+                              {row.claimedAt && ` on ${formatDate(new Date(row.claimedAt))}`}
                             </span>
                           </span>
                         ) : (
