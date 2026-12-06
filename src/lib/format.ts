@@ -19,3 +19,8 @@ export function formatDate(date: Date): string {
 export function formatDateTime(date: Date): string {
   return `${DATE.format(date)}, ${TIME.format(date)}`
 }
+
+// "7:49 pm"
+export function formatTime(date: Date): string {
+  return TIME.format(date)
+}
