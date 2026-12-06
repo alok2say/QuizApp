@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Analytics Class Diagram</title>
+<style>
+:root{--bg:#fbfaf7;--fg:#1f2328;--muted:#5b616b;--line:#d9d6cf;--card:#ffffff;--accent:#5b4bd6;--code:#f1efe9}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#15161a;--fg:#e8e6e1;--muted:#a3a7ae;--line:#33353c;--card:#1d1f24;--accent:#a89bff;--code:#26282e}}
+:root[data-theme="dark"]{--bg:#15161a;--fg:#e8e6e1;--muted:#a3a7ae;--line:#33353c;--card:#1d1f24;--accent:#a89bff;--code:#26282e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1200px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.7rem;margin:0 0 4px}
+h2{font-size:1.2rem;margin:40px 0 12px}
+.sub{color:var(--muted);margin:0 0 24px}
+p{max-width:75ch}
+code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:.88em}
+.legend{display:flex;flex-wrap:wrap;gap:6px 24px;padding:0;list-style:none;color:var(--muted);font-size:.92rem}
+.diagram{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow:auto}
+.diagram{max-height:85vh}
+.diagram svg{max-width:none;display:block}
+.zoom{display:flex;gap:6px;align-items:center;margin-bottom:8px}
+.zoom button{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 12px;cursor:pointer}
+.zoom button:hover{border-color:var(--accent)}
+#zoom-level{min-width:3.5em;text-align:center;color:var(--muted);font-size:.9rem}
+.hint{color:var(--muted);font-size:.85rem;margin-top:6px}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:.82rem;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+td.n{font-size:1.2rem;color:var(--accent);width:2.5em}
+td:last-child{width:28%}
+.tablewrap{overflow-x:auto}
+@media (max-width:700px){td:last-child{width:auto}}
+</style>
+</head>
+<body>
+<main>
+<h1>Analytics package: class diagram and data flow</h1>
+<p class="sub">How <code>@alok2say/analytics</code> (<code>packages/analytics</code>) is built, and how one event travels from the app to the admin pages. Written 2026-12-06.</p>
+
+<p>The package doesn't use real classes. It uses functions that build and return objects; for example, <code>createAnalytics()</code> returns the <code>Analytics</code> object with <code>track</code> and <code>identify</code>. The diagram shows them this way:</p>
+<ul class="legend">
+<li><b>factory</b>: a function that builds and returns an object</li>
+<li><b>interface</b>: the object it returns, or a data shape</li>
+<li><b>table</b>: a Postgres table in the <code>analytics</code> schema</li>
+<li><b>React component / hook</b>: browser-side pieces</li>
+<li><b>dashed arrow</b>: creates, returns or implements</li>
+<li><b>solid arrow, ①–⑨</b>: one event's path, in order</li>
+</ul>
+
+<h2>Class diagram</h2>
+<div class="zoom"><button id="zoom-fit">Fit</button><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button></div>
+<div class="diagram"><pre class="mermaid">
+classDiagram
+    direction LR
+
+    namespace Core {
+        class defineEvents {
+            &lt;&lt;factory&gt;&gt;
+            +defineEvents(events) EventDefinitions
+            +browserEvent(schema) schema
+            +isBrowserEvent(events, name) boolean
+        }
+        class EventDefinitions {
+            &lt;&lt;interface&gt;&gt;
+            name → zod schema
+            names: thing_action snake_case
+        }
+        class createAnalytics {
+            &lt;&lt;factory&gt;&gt;
+            +app string
+            +events EventDefinitions
+            +destinations Destination[]
+            +enabled boolean
+            +strict boolean
+            +timeoutMs 2000
+            +retries 1
+            +onError OnError
+        }
+        class Analytics {
+            &lt;&lt;interface&gt;&gt;
+            +track(name, props, context) Promise
+            +identify(anonymousId, userId) Promise
+        }
+        class EventContext {
+            &lt;&lt;interface&gt;&gt;
+            +userId string?
+            +anonymousId string?
+            +sessionId string?
+            +path string?
+            +device Device?
+            +id string?
+            +occurredAt Date?
+        }
+        class AnalyticsEvent {
+            &lt;&lt;interface&gt;&gt;
+            +id uuid
+            +app string
+            +name string
+            +userId string?
+            +anonymousId string?
+            +sessionId string?
+            +occurredAt Date
+            +path string?
+            +device Device?
+            +props object
+        }
+        class IdentityLink {
+            &lt;&lt;interface&gt;&gt;
+            +app string
+            +anonymousId string
+            +userId string
+        }
+    }
+
+    namespace Destinations {
+        class Destination {
+            &lt;&lt;interface&gt;&gt;
+            +name string
+            +send(events) Promise
+            +identify(link) Promise
+        }
+        class postgresDestination {
+            &lt;&lt;factory&gt;&gt;
+            insert on conflict id do nothing
+        }
+        class consoleDestination {
+            &lt;&lt;factory&gt;&gt;
+            prints one line per event
+        }
+    }
+
+    namespace Browser {
+        class BrowserTracker {
+            &lt;&lt;interface&gt;&gt;
+            +track(name, props) void
+            +flush() Promise
+            +flushOnLeave() void
+            +start() void
+            +stop() void
+        }
+        class QueuedEvent {
+            &lt;&lt;interface&gt;&gt;
+            +id uuid
+            +name string
+            +props object
+            +occurredAt string
+            +path string?
+        }
+        class AnalyticsPageViews {
+            &lt;&lt;React component&gt;&gt;
+            sends page_viewed on each route change
+        }
+        class useTrack {
+            &lt;&lt;React hook&gt;&gt;
+            returns tracker.track
+        }
+    }
+
+    namespace NextAdapters {
+        class createAnalyticsRoute {
+            &lt;&lt;factory&gt;&gt;
+            +analytics Analytics
+            +events EventDefinitions
+            +getUserId(request) string?
+            +rateLimit 60 per minute per IP
+            +POST(request) Response
+        }
+        class ServerHelpers {
+            &lt;&lt;module next/server&gt;&gt;
+            +requestContext() EventContext
+            +trackAfter(analytics, name, props) void
+            +identifyAfter(analytics, userId) void
+        }
+        class RequestUtils {
+            &lt;&lt;module shared/request&gt;&gt;
+            +deviceFromUserAgent(ua) Device?
+            +stripQuery(path) string?
+            +readCookie(header, name) string?
+            +cleanId(value) string?
+            +clampTime(value, now) Date
+        }
+        class Cookies {
+            &lt;&lt;module shared/ids&gt;&gt;
+            an_aid: one per browser, 1 year
+            an_sid: 30 min, renewed while active
+        }
+    }
+
+    namespace Storage {
+        class EventsTable {
+            &lt;&lt;table analytics.events&gt;&gt;
+            id uuid PK
+            app, name
+            user_id, anonymous_id, session_id
+            occurred_at, received_at
+            path, device
+            props jsonb
+        }
+        class IdentitiesTable {
+            &lt;&lt;table analytics.identities&gt;&gt;
+            app, anonymous_id, user_id PK
+            first_linked_at
+        }
+        class SchemaMigrations {
+            &lt;&lt;table analytics.schema_migrations&gt;&gt;
+            id, applied_at
+        }
+        class runMigrations {
+            &lt;&lt;factory&gt;&gt;
+            npx analytics migrate
+            advisory lock, numbered files
+        }
+        class createPool {
+            &lt;&lt;factory&gt;&gt;
+            max 3 connections
+            2 s connect timeout
+        }
+    }
+
+    namespace Reading {
+        class createAnalyticsReader {
+            &lt;&lt;factory&gt;&gt;
+            +app string
+            +timeZone Asia/Kolkata
+        }
+        class AnalyticsReader {
+            &lt;&lt;interface&gt;&gt;
+            +getUserEvents(userId, options) page
+            +getUserSummary(userId) UserSummary
+            +getPlatformStats(now) PlatformStats
+            +countEvents(window) counts
+            +topValues(options) rows
+            +sumValues(options) sums
+            +getHealth() AnalyticsHealth
+        }
+    }
+
+    namespace QuizApp {
+        class AppCatalog {
+            &lt;&lt;src/lib/analytics/events.ts&gt;&gt;
+            server events: signup, login
+            server events: quiz, profile, library
+            browser events: page_viewed
+            browser events: pdf_opened, pdf_progress
+            browser events: pdf_closed, pdf_load_failed
+        }
+        class AppWiring {
+            &lt;&lt;src/lib/analytics/index.ts&gt;&gt;
+            +analytics Analytics
+            +record(name, props) void
+            +linkVisitor(userId) void
+        }
+        class ApiRoutesAndPages {
+            &lt;&lt;route handlers and pages&gt;&gt;
+            signup, quiz start and submit, profile, library, leaderboard
+        }
+        class TrackedPdfReader {
+            &lt;&lt;React component&gt;&gt;
+            readingTracker and readingSession
+        }
+        class AdminPages {
+            &lt;&lt;admin home, users, user activity&gt;&gt;
+            loadOverview, Library progress
+        }
+    }
+
+    %% building the pieces
+    AppCatalog ..&gt; defineEvents : built with
+    defineEvents ..&gt; EventDefinitions : returns
+    AppWiring ..&gt; createAnalytics : calls
+    createAnalytics ..&gt; Analytics : returns
+    Analytics --&gt; EventDefinitions : validates props with zod
+    postgresDestination ..|&gt; Destination : implements
+    consoleDestination ..|&gt; Destination : implements
+    postgresDestination --&gt; createPool : uses
+    createAnalyticsReader ..&gt; AnalyticsReader : returns
+    AnalyticsReader --&gt; createPool : uses
+    runMigrations --&gt; SchemaMigrations : records applied
+    runMigrations --&gt; EventsTable : creates
+    runMigrations --&gt; IdentitiesTable : creates
+
+    %% server-side events
+    ApiRoutesAndPages --&gt; AppWiring : ① record or linkVisitor
+    AppWiring --&gt; ServerHelpers : ② trackAfter or identifyAfter
+    ServerHelpers --&gt; RequestUtils : reads cookies, user agent, path
+    ServerHelpers --&gt; Cookies : an_aid, an_sid
+    ServerHelpers --&gt; EventContext : builds
+    ServerHelpers --&gt; Analytics : ③ after the response is sent
+
+    %% browser-side events
+    TrackedPdfReader --&gt; useTrack : ① pdf events
+    AnalyticsPageViews --&gt; BrowserTracker : ① page_viewed
+    useTrack --&gt; BrowserTracker : uses
+    BrowserTracker --&gt; QueuedEvent : ② queues in tab and localStorage
+    BrowserTracker --&gt; createAnalyticsRoute : ③ POST every 5 s or at 10, sendBeacon on leave
+    createAnalyticsRoute --&gt; RequestUtils : strips query, clamps time
+    createAnalyticsRoute --&gt; Analytics : ④ track browser events only, user from session
+
+    %% storing
+    Analytics --&gt; AnalyticsEvent : ⑤ fills in the envelope
+    Analytics --&gt; Destination : ⑥ send with timeout and retry
+    Destination --&gt; IdentityLink : identify
+    postgresDestination --&gt; EventsTable : ⑦ insert
+    postgresDestination --&gt; IdentitiesTable : ⑦ insert link
+
+    %% reading
+    AnalyticsReader --&gt; EventsTable : ⑧ select
+    AnalyticsReader --&gt; IdentitiesTable : ⑧ joins for visits before sign-up
+    AdminPages --&gt; AnalyticsReader : ⑨ via analyticsReader
+</pre></div>
+<p class="hint">Use the zoom buttons, and scroll inside the box to move around the diagram.</p>
+
+<h2>The data flow, step by step</h2>
+<div class="tablewrap"><table>
+<thead><tr><th>Step</th><th>What happens</th><th>Where</th></tr></thead>
+<tbody>
+<tr><td class="n">①</td><td>Something happens. A route handler or page calls <code>record('quiz_submitted', …)</code>, or <code>linkVisitor(userId)</code> at sign-up. In the browser, <code>AnalyticsPageViews</code> or <code>TrackedPdfReader</code> calls <code>track('pdf_progress', …)</code>.</td><td><code>src/app/api/*, TrackedPdfReader.tsx, root layout</code></td></tr>
+<tr><td class="n">②</td><td><b>Server:</b> <code>trackAfter</code> schedules the work with Next's <code>after()</code>, so the user never waits. <b>Browser:</b> the tracker adds the event to a queue in the tab and in <code>localStorage</code> (100 at most).</td><td><code>next/server.ts, browser/tracker.ts</code></td></tr>
+<tr><td class="n">③</td><td><b>Server:</b> after the response is sent, <code>requestContext()</code> reads the cookies (<code>an_aid</code>, <code>an_sid</code>), user agent and path, and <code>analytics.track()</code> runs. <b>Browser:</b> the queue is sent to <code>/api/analytics</code> every 5 s or at 10 events, and with <code>sendBeacon</code> when the tab closes.</td><td><code>next/server.ts, browser/tracker.ts</code></td></tr>
+<tr><td class="n">④</td><td>The endpoint limits each IP to 60 requests a minute and caps each request at 20 events and 32 KB. It accepts only names marked <code>browserEvent</code>, takes the user from the session (never the request body), removes the query string, replaces browser times that look wrong, and passes each event on with its own id and time.</td><td><code>next/route.ts</code></td></tr>
+<tr><td class="n">⑤</td><td><code>track()</code> checks the details against the event's zod schema, dropping unknown keys. It then adds the id, app, user, visitor and session ids, time, path and device.</td><td><code>createAnalytics.ts</code></td></tr>
+<tr><td class="n">⑥</td><td>Each destination gets the event, with a 2-second timeout and one retry. Errors go to <code>onError</code> and never reach the caller.</td><td><code>createAnalytics.ts</code></td></tr>
+<tr><td class="n">⑦</td><td>Postgres stores the row with <code>on conflict (id) do nothing</code>, so a resent event is stored once. <code>identify</code> writes a row to <code>analytics.identities</code>. In development, the console also prints each event.</td><td><code>destinations/postgres.ts, destinations/console.ts</code></td></tr>
+<tr><td class="n">⑧</td><td>The reader looks up events. It uses the identities table to include a person's visits from before they signed up, unless someone else signed up on that browser in between. Days are counted in IST.</td><td><code>postgres/reader.ts</code></td></tr>
+<tr><td class="n">⑨</td><td>The admin pages show platform health, DAU and MAU, one user's activity, and their Library progress.</td><td><code>src/lib/admin/loadOverview.ts, src/app/admin/**</code></td></tr>
+</tbody>
+</table></div>
+
+<h2>What the package owns and what the app owns</h2>
+<p><b>The package</b> owns everything in the Core, Destinations, Browser, NextAdapters, Storage and Reading groups. It never imports from the app; <code>boundary.test.ts</code> and an ESLint rule check this.</p>
+<p><b>The app</b> (<code>src/lib/analytics</code> and the code that calls it) owns only the QuizApp group:</p>
+<ul>
+<li>the event list;</li>
+<li>one <code>createAnalytics</code> call, with its destinations;</li>
+<li>the <code>record</code> and <code>linkVisitor</code> wrappers;</li>
+<li>the places that call them;</li>
+<li>the admin pages that read the data.</li>
+</ul>
+<p>Adding the package to another app means writing those same few pieces.</p>
+</main>
+<script type="module">
+import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.esm.min.mjs'
+const dark = document.documentElement.dataset.theme === 'dark' ||
+  (document.documentElement.dataset.theme !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+mermaid.initialize({ startOnLoad: false, theme: dark ? 'dark' : 'default' })
+await mermaid.run({ querySelector: '.mermaid' })
+// zoom: opens at a readable size (about 2000 px wide); Fit shows it all
+const svg = document.querySelector('.diagram svg')
+const box = svg.viewBox.baseVal
+const label = document.getElementById('zoom-level')
+let scale = 1
+function apply() {
+  svg.removeAttribute('style')
+  svg.setAttribute('width', Math.round(box.width * scale))
+  svg.setAttribute('height', Math.round(box.height * scale))
+  label.textContent = Math.round(scale * 100) + '%'
+}
+const fit = () => (document.querySelector('.diagram').clientWidth - 34) / box.width
+scale = Math.max(fit(), Math.min(1, 2000 / box.width))
+apply()
+document.getElementById('zoom-fit').onclick = () => { scale = fit(); apply() }
+document.getElementById('zoom-out').onclick = () => { scale = Math.max(0.1, scale / 1.25); apply() }
+document.getElementById('zoom-in').onclick = () => { scale = Math.min(2, scale * 1.25); apply() }
+</script>
+</body>
+</html>
