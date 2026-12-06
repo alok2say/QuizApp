@@ -3,7 +3,7 @@ import type { AdminQuizListItem } from '@/lib/quiz/queries'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { EmptyState, Page, PageHeader } from '@/ui'
+import { BackLink, EmptyState, Page, PageHeader } from '@/ui'
 import { DeleteQuizButton } from './DeleteQuizButton'
 import { formatDate } from '@/lib/format'
 
@@ -11,6 +11,7 @@ import { formatDate } from '@/lib/format'
 export function AdminQuizListView({ quizzes }: { quizzes: AdminQuizListItem[] }) {
   return (
     <Page>
+      <BackLink href="/admin">Admin</BackLink>
       <PageHeader
         title="Manage quizzes"
         action={

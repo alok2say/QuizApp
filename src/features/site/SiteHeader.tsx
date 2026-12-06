@@ -25,13 +25,8 @@ export function SiteHeader({
           <NavLink href="/library">PG Book Club</NavLink>
           <NavLink href="/quizzes">Quiz</NavLink>
           <NavLink href="/contact">Contact</NavLink>
-          {user?.role === 'ADMIN' && (
-            <>
-              <NavLink href="/admin/quizzes">Admin</NavLink>
-              <NavLink href="/admin/codes">Codes</NavLink>
-              <NavLink href="/admin/users">Users</NavLink>
-            </>
-          )}
+          {/* the admin home links to quizzes, codes and user analytics */}
+          {user?.role === 'ADMIN' && <NavLink href="/admin">Admin</NavLink>}
           {user ? (
             <Link
               href="/profile"

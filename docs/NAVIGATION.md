@@ -35,6 +35,7 @@ second check.
 | Take quiz | `/quizzes/[quizId]/take/[attemptId]` | Logged in | One question per page with Previous / Next and a jump-to-question strip, countdown timer; answers and current question cached in `localStorage` |
 | Result | `/quizzes/[quizId]/result/[attemptId]` | Logged in | Score + per-question correct/selected answers |
 | Leaderboard | `/quizzes/[quizId]/leaderboard` | Logged in | Top N for one quiz + your own rank |
+| Admin home | `/admin` | Admin | Three big links (Manage Quizzes, Manage Codes, User Analytics) with live counts; platform health checked on load (database, analytics, schema); DAU / MAU / registered users / visitors; executive summary of the last 7 days vs the 7 before |
 | Admin quiz list | `/admin/quizzes` | Admin | All quizzes with Edit / Delete |
 | New quiz | `/admin/quizzes/new` | Admin | JSON editor (download / upload) |
 | Edit quiz | `/admin/quizzes/[quizId]/edit` | Admin | Same editor, pre-filled with the quiz's JSON |
@@ -68,7 +69,7 @@ second check.
  Shared header on every page (layout.tsx → SiteHeader):
    DemoQuizApp → /        always:     Home · PG Book Club (/library) · Quiz (/quizzes) · Contact (/contact)
                           logged out: + Sign up · Log in (button)
-                          logged in:  + Admin · Codes · Users (ADMIN only) · "Logged in as <email>" ──► /profile
+                          logged in:  + Admin (ADMIN only) ──► /admin · "Logged in as <email>" ──► /profile
 
  /signup ◄──"Sign up without one" (open mode only) / "Sign up with your code"──► /signup/code
  /signup/code ──success──► signIn(code + password) ──► callbackUrl or / (logged in)
@@ -88,6 +89,8 @@ second check.
     │  └── "Take it now" (leaderboard, if not yet attempted)                        │
     ├──"Leaderboard"──► /quizzes/[id]/leaderboard ◄───────"View Leaderboard"────────┘
     └──"View result" (SINGLE_ATTEMPT quizzes)──► /result/[attemptId]
+
+ /admin ──► /admin/quizzes · /admin/codes · /admin/users   (each has "← Admin")
 
  /admin/quizzes ──"New Quiz"──► /admin/quizzes/new ──save──► /admin/quizzes
        └────────"Edit"────────► /admin/quizzes/[id]/edit ──save──► /admin/quizzes

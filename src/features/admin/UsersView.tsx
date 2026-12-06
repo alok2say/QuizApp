@@ -6,12 +6,13 @@ import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { AdminUserRow } from '@/lib/admin/users'
 import { formatDate } from '@/lib/format'
-import { EmptyState, Page, PageHeader } from '@/ui'
+import { BackLink, EmptyState, Page, PageHeader } from '@/ui'
 
 export function UsersView({ query, users }: { query: string; users: AdminUserRow[] }) {
   return (
     <Page width="wide">
-      <PageHeader title="Users" description="Find a user by email to see their activity." />
+      <BackLink href="/admin">Admin</BackLink>
+      <PageHeader title="User analytics" description="Find a user by email to see their activity." />
 
       {/* a plain GET form: the search lives in the address, no script needed */}
       <form action="/admin/users" role="search" className="mb-6 flex flex-wrap gap-2">

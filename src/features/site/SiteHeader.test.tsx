@@ -21,3 +21,17 @@ describe('SiteHeader', () => {
     expect(out).not.toContain('href="/login"')
   })
 })
+
+describe('SiteHeader for admins', () => {
+  test('one Admin link to the admin home; Codes and Users live there now', () => {
+    const out = html({ role: 'ADMIN', email: 'admin@x.com' })
+    expect(out).toContain('href="/admin"')
+    expect(out).not.toContain('href="/admin/codes"')
+    expect(out).not.toContain('href="/admin/users"')
+    expect(out).not.toContain('href="/admin/quizzes"')
+  })
+
+  test('not an admin: no Admin link', () => {
+    expect(html({ role: 'USER', email: 'a@b.com' })).not.toContain('href="/admin"')
+  })
+})

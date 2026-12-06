@@ -7,7 +7,7 @@ import type { UserSummary } from '@alok2say/analytics'
 import { EVENT_GROUPS, RANGES, type Range } from '@/lib/admin/activityFilters'
 import { formatDate, formatDateTime } from '@/lib/format'
 import type { QuizHistoryItem } from '@/lib/profile/history'
-import { EmptyState, Page, PageHeader } from '@/ui'
+import { BackLink, EmptyState, Page, PageHeader } from '@/ui'
 
 export type ActivityItem = {
   id: string
@@ -48,11 +48,7 @@ export function UserActivityView({ user, signupMethod, summary, history, filters
 
   return (
     <Page width="wide">
-      <p className="mb-2 text-sm">
-        <Link href="/admin/users" className="text-muted-foreground underline underline-offset-4">
-          ← Users
-        </Link>
-      </p>
+      <BackLink href="/admin/users">User analytics</BackLink>
       <PageHeader
         title={user.name ?? user.email}
         description={[

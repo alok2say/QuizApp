@@ -16,3 +16,11 @@ describe('navigation', () => {
     expect(typeof ui.Page).toBe('function')
   })
 })
+
+describe('BackLink', () => {
+  test('a labelled link up one level', async () => {
+    const { BackLink } = await import('./index')
+    const out = renderToStaticMarkup(<BackLink href="/admin">Admin</BackLink>)
+    expect(out).toMatch(/<a[^>]*href="\/admin"[^>]*>← <!-- -->Admin<\/a>|<a[^>]*href="\/admin"[^>]*>← Admin<\/a>/)
+  })
+})

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { EmptyState, Page, PageHeader } from '@/ui'
+import { BackLink, EmptyState, Page, PageHeader } from '@/ui'
 import { AddCodeForm } from './AddCodeForm'
 import { CodeActions } from './CodeActions'
 import { ImportCodesForm } from './ImportCodesForm'
@@ -30,6 +30,7 @@ export function AccessCodesView({ codes }: { codes: CodeRow[] }) {
 
   return (
     <Page width="wide">
+      <BackLink href="/admin">Admin</BackLink>
       <PageHeader
         title="Access codes"
         description={`${codes.length - used} unused · ${used} used. A code lets one person sign up at /signup/code.`}
