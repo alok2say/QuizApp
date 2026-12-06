@@ -5,6 +5,7 @@ import { activityHref, parseActivityFilters } from '@/lib/admin/activityFilters'
 import { analyticsReader } from '@/lib/analytics/reader'
 import { describeEvent } from '@/lib/analytics/describe'
 import { getQuizHistory } from '@/lib/profile/history'
+import { PDF_EVENTS, summarizeReading } from '@/lib/library/readingProgress'
 import { formatDateTime } from '@/lib/format'
 import { UserActivityView } from '@/features/admin/UserActivityView'
 
@@ -34,10 +35,11 @@ export default async function UserActivityPage({
   // a tampered or stale cursor: back to the first page with the same filters
   if (!page) redirect(activityHref(id, { ...filters, cursor: null }))
 
-  const [summary, signup, history] = await Promise.all([
+  const [summary, signup, history, pdfEvents] = await Promise.all([
     analyticsReader.getUserSummary(id),
     analyticsReader.getUserEvents(id, { names: ['signup_completed'], limit: 1 }),
     getQuizHistory(id),
+    allPdfEvents(id),
   ])
   const titles = await quizTitles(page.events.flatMap((e) => (typeof e.props.quizId === 'string' ? [e.props.quizId] : [])))
   const method = signup.events[0]?.props.method
@@ -58,6 +60,21 @@ export default async function UserActivityPage({
         device: e.device,
       }))}
       olderHref={page.nextCursor ? activityHref(id, { ...filters, cursor: page.nextCursor }) : null}
+      reading={summarizeReading(pdfEvents)}
     />
   )
+}
+
+// Every PDF event for this user, 200 at a time (at most 1,000: plenty at this
+// traffic; the summary needs all of them, not one page)
+async function allPdfEvents(userId: string) {
+  const all: Awaited<ReturnType<typeof analyticsReader.getUserEvents>>['events'] = []
+  let cursor: string | null = null
+  for (let i = 0; i < 5; i++) {
+    const page = await analyticsReader.getUserEvents(userId, { names: [...PDF_EVENTS], limit: 200, cursor })
+    all.push(...page.events)
+    cursor = page.nextCursor
+    if (!cursor) break
+  }
+  return all
 }

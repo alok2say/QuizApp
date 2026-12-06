@@ -1,4 +1,5 @@
 import { formatDuration } from '@/lib/format'
+import { getDocument } from '@/lib/library/catalog'
 
 type Describable = { name: string; props: Record<string, unknown>; path: string | null }
 
@@ -10,6 +11,7 @@ const SIGNUP_REFUSED: Record<string, string> = {
   email_exists: 'email already has an account',
   invalid: 'details not valid',
 }
+const FAILURE: Record<string, string> = { wasm: 'viewer engine failed', document: 'file could not be opened', timeout: 'timed out' }
 const LOGIN_REFUSED: Record<string, string> = { mismatch: "details didn't match", rate_limited: 'too many attempts' }
 
 // One plain-words line per event for the admin activity page. Quiz ids are
@@ -17,6 +19,7 @@ const LOGIN_REFUSED: Record<string, string> = { mismatch: "details didn't match"
 export function describeEvent(event: Describable, quizTitles: Map<string, string>): string {
   const p = event.props
   const quiz = () => (typeof p.quizId === 'string' ? (quizTitles.get(p.quizId) ?? `quiz ${p.quizId}`) : 'a quiz')
+  const doc = () => getDocument(String(p.slug))?.title ?? String(p.slug)
   const via = (method: unknown) => (method === 'code' ? 'an access code' : 'email')
 
   switch (event.name) {
@@ -44,6 +47,14 @@ export function describeEvent(event: Describable, quizTitles: Map<string, string
       return 'Changed password'
     case 'password_change_failed':
       return 'Password change refused: wrong current password'
+    case 'pdf_opened':
+      return `Opened the PDF ${doc()} (${p.pageCount} pages)`
+    case 'pdf_progress':
+      return `Reached ${p.percent}% of ${doc()} (page ${p.page} of ${p.pageCount})`
+    case 'pdf_closed':
+      return `Read ${doc()} to page ${p.furthestPage} of ${p.pageCount} (${p.percent}%) in ${formatDuration(Number(p.seconds) || 0)}${p.status === 'completed' ? ', completed' : ''}`
+    case 'pdf_load_failed':
+      return `Couldn't load the PDF ${doc()} (${FAILURE[String(p.kind)] ?? String(p.kind)})`
     case 'page_viewed':
       return `Viewed ${event.path ?? String(p.path)}`
     default:

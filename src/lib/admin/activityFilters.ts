@@ -5,7 +5,7 @@ export const EVENT_GROUPS = {
   signup: ['signup_completed', 'signup_failed'],
   login: ['login_succeeded', 'login_failed'],
   quiz: ['quiz_started', 'quiz_resumed', 'quiz_submitted', 'leaderboard_viewed'],
-  library: ['library_doc_opened'],
+  library: ['library_doc_opened', 'pdf_opened', 'pdf_progress', 'pdf_closed', 'pdf_load_failed'],
   profile: ['profile_updated', 'password_changed', 'password_change_failed'],
   pages: ['page_viewed'],
 } as const
