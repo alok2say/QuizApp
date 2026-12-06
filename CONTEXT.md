@@ -444,7 +444,64 @@ Guide: `docs/DESIGN_SYSTEM.md`. Add components with
 `npm_config_registry=https://registry.npmjs.org npx shadcn@latest add <name>`.
 Supersedes the "Design System Structure" styling notes above.
 
-## SESSION HANDOFF (saved 2026-11-30) — start here
+## SESSION HANDOFF (saved 2026-12-06) — start here
+
+Repo: `~/AlokPersonalRepo/brainstrom-webapp-idea`. Branch `main` = `origin/main` at `9008bf6`. The working tree is clean and there are no other branches.
+
+### Goal
+DemoQuizApp is a learning full-stack project: MCQ quizzes, admin authoring and a PDF library (Next.js 16, Prisma 7, Postgres on Supabase). The most recent work added the profile and contact pages, an analytics package that can be plugged into other apps, admin analytics pages, and PDF reading analytics.
+
+### Done
+- **Profile and contact pages:** `/profile` (logged-in only; header shows "Logged in as <email>"; Log out lives on the profile page only) and `/contact`. Code is in `src/lib/profile/*`, `src/features/profile/*` and `src/features/contact/*`.
+- **Analytics package `@alok2say/analytics`:**
+  - Lives in `packages/analytics` and is an npm workspace. It never imports from the app; `boundary.test.ts` and an ESLint rule check this.
+  - Data goes to Postgres in a schema called `analytics` (`events`, `identities`, `schema_migrations`), separate from Prisma's tables. Set it up with `npx analytics migrate`.
+  - App side: the event list is `src/lib/analytics/events.ts`; the setup and the `record` and `linkVisitor` helpers are in `src/lib/analytics/index.ts`; the browser endpoint is `src/app/api/analytics/route.ts`.
+- **Admin pages:**
+  - `/admin` has three big buttons, platform health, DAU and MAU, registered users, visitors and an executive summary.
+  - `/admin/users` lists users, and `/admin/users/[id]/activity` shows one user's activity, including Library progress.
+- **PDF reading:** `src/features/library/TrackedPdfReader.tsx`, with `src/lib/library/readingSession.ts` and `src/lib/library/readingTracker.ts`. It records opened, the 25/50/75/100% milestones, a summary on close, and load failures. "Completed" means the reader reached the last page.
+- **Docs:**
+  - `docs/ANALYTICS_FRAMEWORK.md`: the proposal and an "as built" section.
+  - `docs/ANALYTICS_CLASS_DIAGRAM.html`: a Mermaid class diagram with zoom controls and a data-flow table.
+  - `docs/DATABASE_HOSTING.md`: how Supabase is used, and what replacing it would take.
+  - Specs are in `docs/superpowers/specs/2026-12-0*`.
+- **Last full check:** 520 tests pass, and `tsc` and lint are clean.
+
+### In flight
+Nothing.
+
+### Decisions (don't reopen)
+- Analytics is its own package (Option A), not a hosted service and not code inside the app.
+- How events are recorded:
+  - Server events are recorded right after the response, using `after()`.
+  - Browser events are queued and sent every 5 s or at 10 events, and with `sendBeacon` when the tab closes.
+- Per-user analytics are shown to **admins only** for now. Per-user views for users themselves come later.
+- Dates are shown in IST everywhere (`APP_TIME_ZONE = 'Asia/Kolkata'`).
+- Only sign-up links a browser to a user. Visits made before sign-up belong to the nearest later link on that browser.
+- The admin health check runs when the page loads. Nothing monitors it in the background.
+- The user approves each step and then has the assistant build it. **Never commit, merge or push without being asked.** Add a "why" entry to `docs/LEARNING_LOG.md` for each step.
+
+### Gotchas
+- The company GitHub account can't open pull requests on this personal repo, so the user merges into `main` locally and pushes directly.
+- Database migrations need Supabase's **session pooler** (port 5432); the transaction pooler hangs.
+- After changing the workspace, rerun `npm install` so the `npx analytics` command is linked.
+- The TypeScript target is ES2017, so regex `/s` doesn't work; use `[\s\S]`.
+- A design-guard test rejects arbitrary Tailwind values (`max-w-[16rem]`); use `max-w-64`.
+- Inside the package, imports use `.ts` extensions so Node can run the command-line tool without a build step.
+- `npm run dev` may still be running from the old session. Stop it before starting a new one.
+
+### Not started (one session each)
+1. **Browser check:** log in as an admin, open a PDF, page through it, then check Admin → User Analytics → the user's activity → Library progress. Nobody has looked at this in a real browser yet.
+2. **12-month clean-up of old events.** This is parked in `CONTEXT.md` under "Backlog (parked by the user)". It needs:
+   - a command or scheduled job;
+   - daily totals that are kept after the raw events are deleted;
+   - a decision about what happens to old identity links;
+   - an index on the time columns.
+3. **Run the real-database integration test in CI** (`packages/analytics/src/postgres/integration.test.ts`). This was suggested but never asked for.
+4. **Per-user analytics for users themselves.** This was explicitly deferred.
+
+## SESSION HANDOFF (saved 2026-11-30)
 
 **State:** both features merged into local `main` (fast-forward, at
 `e16af90`); **not pushed** — `origin/main` is still `11d771e`. The user
