@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test } from 'vitest'
-import { EmptyState, Page, PageHeader } from './index'
+import { EmptyState, Page, PageHeader, PageSkeleton } from './index'
 
 const html = (node: React.ReactElement) => renderToStaticMarkup(node)
 
@@ -31,5 +31,22 @@ describe('layout primitives', () => {
 
   test('EmptyState is a muted paragraph', () => {
     expect(html(<EmptyState>None yet.</EmptyState>)).toMatch(/^<p class="[^"]*text-muted-foreground[^"]*">None yet\.<\/p>$/)
+  })
+
+  test('PageSkeleton announces loading once and hides the placeholder shapes', () => {
+    const out = html(<PageSkeleton />)
+    expect(out).toContain('role="status"')
+    expect(out).toContain('Loading…')
+    expect(out).toContain('aria-hidden="true"')
+    expect(out).toContain('max-w-3xl')
+    expect(html(<PageSkeleton width="wide" layout="table" />)).toContain('max-w-5xl')
+  })
+
+  test('PageSkeleton shapes differ per layout; reader fills the window like the PDF view', () => {
+    const count = (out: string) => out.split('data-slot="skeleton"').length - 1
+    expect(count(html(<PageSkeleton layout="table" />))).toBeGreaterThan(count(html(<PageSkeleton layout="list" />)))
+    const reader = html(<PageSkeleton layout="reader" />)
+    expect(reader).toContain('flex-1')
+    expect(reader).not.toContain('max-w-')
   })
 })

@@ -1052,4 +1052,29 @@ login, and `/admin/codes` to manage the list.
 - **Reuse, don't copy:** it loads `visual-snapshots.py` for the page list,
   logins and the guard that blocks writes to the API.
 
+## Loading screens and parallel admin queries (2026-12-06)
+
+- **Why clicks felt stuck:** the root layout reads the session, so every
+  page is built per request. With no `loading.tsx`, a click left the old
+  page frozen until the new one was completely rendered, and Next had
+  nothing to prefetch for those pages.
+- **`loading.tsx` per route:** Next wraps the page in a Suspense boundary
+  and prefetches the boundary's skeleton while the link is on screen.
+  A click now shows the skeleton in a few milliseconds (measured with the
+  server held for 2 s); the content replaces it when it arrives.
+- **One `PageSkeleton`, four shapes:** list, grid, table and reader, at
+  the same widths as the real pages, so the swap doesn't jump. Screen
+  readers hear "Loading…" once; the shapes are `aria-hidden`.
+- **Admin home in parallel:** the counts no longer wait for the database
+  ping (they're thrown away if it fails), the analytics side doesn't wait
+  for the database side, and platform stats run alongside both weeks.
+  The analytics queries still wait for the analytics health check, so an
+  unreadable store isn't queried.
+- **Activity page in parallel:** the user lookup and every analytics read
+  start together; the 404 and bad-cursor checks still come first in the
+  result. `rest.catch(() => {})` keeps a failure in the reads started
+  early from becoming an unhandled rejection before they're awaited.
+- **Tests hold a promise open:** to prove two things run at once, a test
+  leaves one query unresolved and checks the other has already started.
+
 <!-- Continue appending one entry per step as we go. -->
