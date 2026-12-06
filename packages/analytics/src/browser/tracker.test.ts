@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { createBrowserTracker, type TrackerDeps } from './tracker.ts'
+import { createBrowserTracker, newUuid, type TrackerDeps } from './tracker.ts'
 
 function deps(overrides: Partial<TrackerDeps> = {}) {
   const store = new Map<string, string>()
@@ -143,5 +143,24 @@ describe('createBrowserTracker', () => {
     expect(f).toHaveBeenCalledTimes(1)
     release()
     await first
+  })
+})
+
+describe('newUuid', () => {
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/
+
+  test('uses crypto.randomUUID when the page has it', () => {
+    const c = { randomUUID: () => 'from-random-uuid', getRandomValues: vi.fn() }
+    expect(newUuid(c as never)).toBe('from-random-uuid')
+    expect(c.getRandomValues).not.toHaveBeenCalled()
+  })
+
+  test('falls back to getRandomValues on plain-http pages (no randomUUID)', () => {
+    const c = { getRandomValues: (a: Uint8Array) => globalThis.crypto.getRandomValues(a) }
+    const a = newUuid(c as never)
+    const b = newUuid(c as never)
+    expect(a).toMatch(V4)
+    expect(b).toMatch(V4)
+    expect(a).not.toBe(b)
   })
 })

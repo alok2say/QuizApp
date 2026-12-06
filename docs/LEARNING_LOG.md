@@ -1025,4 +1025,15 @@ login, and `/admin/codes` to manage the list.
   0–100, reading time at most 2 h, so a forged request can't fill the table
   with nonsense.
 
+## LAN dev access and the randomUUID crash (2026-12-06)
+
+- **`allowedDevOrigins`:** Next 16 blocks dev-only requests (hot reload,
+  client chunks) from origins other than localhost, so the LAN IP is listed
+  in `next.config.ts`.
+- **Secure-context APIs:** `crypto.randomUUID()` exists only on https or
+  localhost pages. A phone at `http://192.168.x.x` has none, and the
+  analytics tracker crashed. `newUuid` now falls back to
+  `crypto.getRandomValues()`, which works everywhere, and sets the v4
+  version/variant bits so ids look the same either way.
+
 <!-- Continue appending one entry per step as we go. -->
