@@ -84,7 +84,7 @@ export function createAdminOverviewLoader({ statsTtlMs = STATS_TTL_MS } = {}) {
   const platformCache = createTtlCache<PlatformStats>(statsTtlMs)
   const summaryCache = createTtlCache<string[]>(statsTtlMs)
 
-  return async function loadAdminOverview(now = new Date()): Promise<AdminOverview> {
+  async function load(now = new Date()): Promise<AdminOverview> {
     const dbPing = pingDatabase()
     // started with the ping, not after it; not shown if the ping fails
     const cards = cardsCache.get(now, () => countCards(now)).catch(() => null)
@@ -111,7 +111,17 @@ export function createAdminOverviewLoader({ statsTtlMs = STATS_TTL_MS } = {}) {
       statsAsOf: times.length ? new Date(Math.min(...times.map((t) => t.getTime()))) : null,
     }
   }
+
+  // Whether load() would take every number from memory, so the page can
+  // render at once; otherwise it shows a skeleton while they're read
+  function statsFresh(now = new Date()): boolean {
+    return cardsCache.isFresh(now) && platformCache.isFresh(now) && summaryCache.isFresh(now)
+  }
+
+  return { load, statsFresh }
 }
 
 // The one the admin page uses: its memory lives as long as the server process
-export const loadAdminOverview = createAdminOverviewLoader()
+const adminOverview = createAdminOverviewLoader()
+export const loadAdminOverview = adminOverview.load
+export const adminStatsFresh = adminOverview.statsFresh

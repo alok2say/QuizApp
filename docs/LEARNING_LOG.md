@@ -1120,4 +1120,22 @@ login, and `/admin/codes` to manage the list.
   checks) instead of 22. Checked on the production build: reloads within
   3 minutes kept the 2:47 pm numbers; after 181 s they were read again.
 
+## Admin home: skeleton only when the numbers aren't cached (2026-12-06)
+
+- **`loading.tsx` can't do this:** Next shows it in the browser the moment
+  the link is clicked, before the server has said anything, so it can't
+  know whether the numbers are in the server's memory.
+- **The page decides instead:** `adminStatsFresh()` (all three caches
+  fresh) → render `AdminHomeView` at once. Otherwise `AdminHomeStreamed`:
+  a `<Suspense>` with the skeleton as fallback, and the page streamed in
+  when `loadAdminOverview()` finishes (`use(promise)` inside).
+- **Result:** cache empty, the skeleton shows 25 ms after the click and
+  the page at ~620 ms; cached, no skeleton and the page at ~100–200 ms
+  (it was ~315 ms with `loading.tsx`, because of the ~300 ms hold).
+- **The `(home)` route group went away:** it only existed to scope the
+  admin home's `loading.tsx`, so the page is back at `src/app/admin/page.tsx`.
+- **The cache lives in the server process's RAM** (`createTtlCache`
+  closures, made once when `loadOverview.ts` is first loaded): emptied by
+  a restart or rebuild, shared by every admin on that server.
+
 <!-- Continue appending one entry per step as we go. -->

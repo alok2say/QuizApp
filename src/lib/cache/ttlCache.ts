@@ -9,9 +9,13 @@ export function createTtlCache<T>(ttlMs: number) {
   let entry: { value: T; at: Date } | null = null
   let loading: Promise<{ value: T; at: Date }> | null = null
 
+  const fresh = (now: Date) => entry !== null && now.getTime() - entry.at.getTime() < ttlMs
+
   return {
+    // whether get(now) would answer from memory
+    isFresh: fresh,
     async get(now: Date, load: () => Promise<T>): Promise<{ value: T; at: Date }> {
-      if (entry && now.getTime() - entry.at.getTime() < ttlMs) return entry
+      if (entry && fresh(now)) return entry
       if (!loading) {
         loading = load()
           .then((value) => (entry = { value, at: now }))
