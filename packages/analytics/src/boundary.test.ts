@@ -15,7 +15,10 @@ function files(dir: string): string[] {
 }
 
 function specifiers(source: string): string[] {
-  return [...source.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
+  // static, side-effect and dynamic imports; not method calls such as Buffer.from(...)
+  return [...source.matchAll(/\bfrom\s+['"]([^'"]+)['"]|\bimport\s*\(\s*['"]([^'"]+)['"]|\bimport\s+['"]([^'"]+)['"]/g)].map(
+    (m) => m[1] ?? m[2] ?? m[3],
+  )
 }
 
 describe('package boundary', () => {

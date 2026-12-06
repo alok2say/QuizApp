@@ -11,4 +11,11 @@ export { postgresDestination } from './destinations/postgres.ts'
 export { createPool, resolveConnectionString } from './postgres/pool.ts'
 export { runMigrations } from './postgres/migrate.ts'
 export { MIGRATIONS, type Migration } from './postgres/migrations.ts'
+export {
+  createAnalyticsReader,
+  type AnalyticsReader,
+  type UserEvent,
+  type UserEventsOptions,
+  type UserSummary,
+} from './postgres/reader.ts'
 export type { AnalyticsEvent, Destination, Device, EventContext, EventDefinitions, ErrorInfo, IdentityLink, OnError } from './types'

@@ -386,3 +386,10 @@ Where the real code differs from the proposal above, the code wins:
   `.env.example`). Tables: `npx analytics migrate`.
 - **Tests:** the app's tests mock `@/lib/analytics` (`src/test/setup.ts`), so
   `npm test` never writes events.
+- **Reading one user (step 6):** `createAnalyticsReader({ app, timeZone })`
+  gives `getUserEvents(userId, { from, to, names, limit, cursor })` (newest
+  first, at most 200 a page, keyset cursor) and `getUserSummary(userId)`
+  (first/last seen, total, active days in `timeZone`, counts per event,
+  before-sign-up count). Visits from before sign-up are included only if
+  nobody was logged in, the browser was later linked to this user, and they
+  happened before that link; they come back with `beforeSignup: true`.
