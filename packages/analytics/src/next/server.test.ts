@@ -53,3 +53,23 @@ describe('outside Next (scripts, tests)', () => {
     await vi.waitFor(() => expect(track).toHaveBeenCalled())
   })
 })
+
+describe('outside Next, a failing track', () => {
+  test('is reported, not an unhandled rejection that would kill a script', async () => {
+    vi.mocked(after).mockImplementationOnce(() => {
+      throw new Error('after was called outside a request scope')
+    })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    const track = vi.fn(async () => {
+      throw new Error('Event "x" has wrong details')
+    })
+    trackAfter({ track } as never, 'x' as never, {} as never)
+    await vi.waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringMatching(/\[analytics\].*wrong details/)))
+    await new Promise((r) => setTimeout(r, 0))
+    expect(unhandled).not.toHaveBeenCalled()
+    process.off('unhandledRejection', unhandled)
+    warn.mockRestore()
+  })
+})

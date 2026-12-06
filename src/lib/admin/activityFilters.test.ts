@@ -20,6 +20,11 @@ describe('parseActivityFilters', () => {
     expect(f.from).toBeUndefined()
   })
 
+  test('built-in object names are not mistaken for filters (no crash)', () => {
+    expect(parseActivityFilters({ type: 'constructor', range: 'toString' }, NOW)).toMatchObject({ type: 'all', range: '30d', names: undefined })
+    expect(parseActivityFilters({ type: '__proto__', range: 'hasOwnProperty' }, NOW).from).toEqual(new Date('2026-11-06T10:00:00Z'))
+  })
+
   test('unknown values fall back to the defaults; repeated params use the first', () => {
     expect(parseActivityFilters({ type: 'drop table', range: '9999d' }, NOW)).toMatchObject({ type: 'all', range: '30d' })
     expect(parseActivityFilters({ type: ['login', 'quiz'] }, NOW).type).toBe('login')

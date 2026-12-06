@@ -25,3 +25,11 @@ describe('quiz app events', () => {
     expect(events.profile_updated.safeParse({ fields: ['+91 98765 43210'] }).success).toBe(false)
   })
 })
+
+describe('page_viewed path', () => {
+  test('a query string or fragment is removed before storing', () => {
+    expect(events.page_viewed.parse({ path: '/login?callbackUrl=%2Fquizzes&email=a@b.com' })).toEqual({ path: '/login' })
+    expect(events.page_viewed.parse({ path: '/library/doc#page=3' })).toEqual({ path: '/library/doc' })
+    expect(events.page_viewed.parse({ path: '/quizzes' })).toEqual({ path: '/quizzes' })
+  })
+})

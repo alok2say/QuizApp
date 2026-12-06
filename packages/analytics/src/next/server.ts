@@ -46,11 +46,17 @@ export function identifyAfter<E extends EventDefinitions>(analytics: Analytics<E
   })
 }
 
-// after() only works inside a Next request; elsewhere (scripts) run it now
+// after() only works inside a Next request; elsewhere (scripts) run it now.
+// Either way a failure (e.g. a strict-mode error in development) is reported,
+// never left as an unhandled rejection that would kill a script.
 function runAfter(task: () => Promise<void>): void {
+  const safe = () =>
+    task().catch((error: unknown) => {
+      console.warn(`[analytics] ${error instanceof Error ? error.message : String(error)}`)
+    })
   try {
-    after(task)
+    after(safe)
   } catch {
-    void task()
+    void safe()
   }
 }

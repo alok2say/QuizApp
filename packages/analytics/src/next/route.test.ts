@@ -120,3 +120,30 @@ describe('rate limit per IP', () => {
     for (let i = 0; i < 70; i++) expect((await POST(fromIp('4.4.4.4'))).status).toBe(204)
   })
 })
+
+describe('body size in bytes', () => {
+  const POST = createAnalyticsRoute({ analytics, events, getUserId: () => null, now: () => NOW, rateLimit: false })
+
+  test('multi-byte text over 32 KB is refused even when under 32 K characters', async () => {
+    // 12,000 × "€" = 12,000 characters but 36,000 bytes
+    const res = await POST(req({ events: [page({ props: { path: '€'.repeat(12_000) } })] }))
+    expect(res.status).toBe(413)
+    expect(track).not.toHaveBeenCalled()
+  })
+
+  test('a streamed body with no declared size is cut off at the limit', async () => {
+    let pulled = 0
+    const chunk = new TextEncoder().encode('x'.repeat(8 * 1024))
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1
+        if (pulled > 100) controller.close()
+        else controller.enqueue(chunk)
+      },
+    })
+    const res = await POST(new Request('http://localhost/api/analytics', { method: 'POST', body, duplex: 'half' } as RequestInit))
+    expect(res.status).toBe(413)
+    // stopped soon after 32 KB instead of reading all 800 KB
+    expect(pulled).toBeLessThan(10)
+  })
+})

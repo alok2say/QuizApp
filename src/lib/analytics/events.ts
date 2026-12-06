@@ -34,7 +34,8 @@ export const events = defineEvents({
   password_changed: z.object({}),
   password_change_failed: z.object({ reason: z.enum(['wrong_current']) }),
 
-  page_viewed: browserEvent(z.object({ path: z.string().max(512) })),
+  // the path only: query strings and fragments can carry personal values
+  page_viewed: browserEvent(z.object({ path: z.string().max(512).transform((p) => p.split(/[?#]/)[0]) })),
 })
 
 export type QuizEvents = typeof events

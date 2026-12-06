@@ -27,15 +27,16 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 // The page's query string → reader options. Anything unknown falls back to the default.
 export function parseActivityFilters(params: Params, now = new Date()): ActivityFilters {
   const rawType = first(params.type) ?? 'all'
-  const type = rawType === 'all' || rawType in EVENT_GROUPS || Object.hasOwn(events, rawType) ? rawType : 'all'
+  // Object.hasOwn, not `in`: `in` also matches built-ins like constructor or toString
+  const type = rawType === 'all' || Object.hasOwn(EVENT_GROUPS, rawType) || Object.hasOwn(events, rawType) ? rawType : 'all'
   const rawRange = first(params.range) ?? '30d'
-  const range: Range = rawRange in RANGES ? (rawRange as Range) : '30d'
+  const range: Range = Object.hasOwn(RANGES, rawRange) ? (rawRange as Range) : '30d'
   const days = RANGES[range]
 
   return {
     type,
     range,
-    names: type === 'all' ? undefined : type in EVENT_GROUPS ? [...EVENT_GROUPS[type as keyof typeof EVENT_GROUPS]] : [type],
+    names: type === 'all' ? undefined : Object.hasOwn(EVENT_GROUPS, type) ? [...EVENT_GROUPS[type as keyof typeof EVENT_GROUPS]] : [type],
     from: days === null ? undefined : new Date(now.getTime() - days * 24 * 60 * 60 * 1000),
     cursor: first(params.cursor) ?? null,
   }
