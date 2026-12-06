@@ -47,6 +47,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".perf"
 
+# no __pycache__ next to the scripts
+sys.dont_write_bytecode = True
+
 # Reuse the snapshot script's page list, credentials, login and write guard
 _spec = importlib.util.spec_from_file_location("visual_snapshots", ROOT / "scripts" / "visual-snapshots.py")
 snap = importlib.util.module_from_spec(_spec)
