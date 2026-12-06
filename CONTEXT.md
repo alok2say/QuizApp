@@ -548,7 +548,6 @@ green (124 tests, lint, tsc, build). Dev server was running on :3000.
   - StartQuizButton crashes on a body-less error response (use `readErrorBody`).
   - Delete stays "Deleting…" on a network failure (fetch reject not caught).
   - Focus drops to `<body>` after confirming Delete.
-  - `middleware.ts` → `proxy.ts` codemod.
 - shadcn minors:
   - The guards miss palette classes like `bg-red-500`.
   - The Collapsible help unmounts when closed (`keepMounted`).
@@ -598,9 +597,8 @@ green (124 tests, lint, tsc, build). Dev server was running on :3000.
    end-of-plan gate.
 2. Navigation gaps: all closed (active-link highlighting done
    2026-10-31 via `NavLink`/`isActivePath`; post-login return done: `be5d37a`; signup ↔ login keep `callbackUrl`: `a162757`;
-   `safeCallbackUrl()` in `src/lib/safeRedirect.ts`.) Also Next
-   16 deprecates `middleware.ts` → `proxy.ts` (codemod:
-   `npx @next/codemod@canary middleware-to-proxy .`).
+   `safeCallbackUrl()` in `src/lib/safeRedirect.ts`.) `middleware.ts` → `proxy.ts`
+   done 2026-12-06.
 3. `IMMEDIATE` feedback mode remains explicitly out of scope until a
    future plan targets it.
 4. Backlog (from Admin Authoring's design, not yet scheduled): protect

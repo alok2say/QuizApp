@@ -27,13 +27,14 @@ Zod 4, Vitest 4.
 - `src/lib/` — server logic: `auth.ts`, `session.ts`, `authorization.ts`,
   `prisma.ts`; `lib/quiz/` (queries, attempts, scoring, adminQuizzes,
   quizJsonSchema); `lib/library/catalog.ts`.
-- `src/middleware.ts` — protects `/quizzes/*` (logged in) and `/admin/*` (ADMIN).
+- `src/proxy.ts` (Next 16 proxy, formerly middleware) — protects `/quizzes/*`,
+  `/profile/*` (logged in) and `/admin/*` (ADMIN).
 - `prisma/schema.prisma` — User, Quiz, Question, Option, Attempt, AttemptAnswer.
 
 ## Conventions
 - Tests sit next to the code as `*.test.ts(x)`; TDD for lib logic.
 - Test mocks: use `as never`, not `as any`.
-- Pages re-check auth with `getCurrentUser()` even behind middleware.
+- Pages re-check auth with `getCurrentUser()` even behind the proxy.
 
 ## Read only when relevant (don't load by default)
 - `docs/NAVIGATION.md` — pages, URLs, access, API routes

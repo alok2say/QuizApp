@@ -6,10 +6,10 @@ for that.
 
 ## Access control
 
-`src/middleware.ts` runs on `/quizzes/:path*`, `/admin/:path*` and `/profile/:path*` and
+`src/proxy.ts` (Next 16 proxy, formerly middleware) runs on `/quizzes/:path*`, `/admin/:path*` and `/profile/:path*` and
 checks the JWT role via `isAuthorizedForPath` (`src/lib/authorization.ts`):
 
-- **Public:** `/`, `/login`, `/signup`, `/contact`, `/library`, `/library/[slug]` (not in the middleware matcher)
+- **Public:** `/`, `/login`, `/signup`, `/contact`, `/library`, `/library/[slug]` (not in the proxy matcher)
 - **`SIGNUP_MODE`** (`.env`, server-only, restart to change): `open` = both sign-up pages; `code` or unset = code sign-up only — `/signup` redirects to `/signup/code`, `POST /api/signup` returns 403, header/login "Sign up" links point at `/signup/code` (`src/lib/signupMode.ts`)
 - **Logged in (`USER` or `ADMIN`):** everything under `/quizzes`, and `/profile`
 - **`ADMIN` only:** everything under `/admin`
@@ -74,7 +74,7 @@ second check.
  /signup ◄──"Sign up without one" (open mode only) / "Sign up with your code"──► /signup/code
  /signup/code ──success──► signIn(code + password) ──► callbackUrl or / (logged in)
                                      └─ sign-in fails ──► /login?created=1
-   (Quiz while logged out goes through the middleware to /login?callbackUrl=/quizzes)
+   (Quiz while logged out goes through the proxy to /login?callbackUrl=/quizzes)
 
  /library ──"Read"──► /library/[slug] ──"Library"──► /library
 
