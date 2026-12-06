@@ -1170,4 +1170,24 @@ login, and `/admin/codes` to manage the list.
   per-request page (quizzes, leaderboard, profile), not just admin, so the
   user chose to keep only the 3-minute server cache.
 
+## Skeletons back on Quizzes and Library (2026-12-06)
+
+- **The user's call:** a tap on Quizzes or Library should change the
+  screen at once, even though a skeleton holds the content back ~300 ms
+  (see "Pruning loading screens"). Other fast pages stay without one.
+- **Scoped with `(list)` route groups:** a `loading.tsx` covers every page
+  below its folder, so `quizzes/loading.tsx` would also show list shapes
+  while take / result / leaderboard load, and `library/loading.tsx` while
+  a PDF opens. Moving the list pages into `quizzes/(list)/` and
+  `library/(list)/` keeps the URLs the same (groups in brackets don't
+  appear in the URL) and keeps the skeleton on the list only. Same trick
+  the admin home used.
+- **A `cards` shape for Library:** `PageSkeleton` gained `layout="cards"`,
+  four cards in two columns from small screens, matching `LibraryListView`.
+  Quizzes uses the existing single-column `list`.
+- **Measured on the production build (5 runs, vs `lazy-pdf`):**
+  home → quizzes: screen changes in 5 ms (was 89), content at ~307 ms;
+  home → library: 6 ms (was 14), content at ~307 ms. Library → document
+  is unchanged (~360 ms), so the group kept the skeleton off it.
+
 <!-- Continue appending one entry per step as we go. -->

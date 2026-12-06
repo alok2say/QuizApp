@@ -1,7 +1,7 @@
 import { Skeleton } from '@/components/ui/skeleton'
 import { Page } from './Page'
 
-type Layout = 'list' | 'grid' | 'table' | 'reader'
+type Layout = 'list' | 'grid' | 'cards' | 'table' | 'reader'
 
 // Shown by a route's loading.tsx while the server renders the page, so a
 // click changes the screen at once. Shapes only: the shapes are hidden from
@@ -57,6 +57,7 @@ export function PageSkeleton({
 
 function Shapes({ layout }: { layout: Exclude<Layout, 'reader'> }) {
   if (layout === 'grid') return <GridShapes />
+  if (layout === 'cards') return <CardShapes />
   if (layout === 'table') return <TableShapes />
   return <ListShapes />
 }
@@ -81,6 +82,17 @@ function GridShapes() {
       </div>
       <Skeleton className="h-64 w-full rounded-xl" />
     </>
+  )
+}
+
+// matches LibraryListView: a card per document, two columns from small screens
+function CardShapes() {
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      {[0, 1, 2, 3].map((i) => (
+        <Skeleton key={i} className="h-44 rounded-xl" />
+      ))}
+    </div>
   )
 }
 

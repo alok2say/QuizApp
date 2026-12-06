@@ -50,6 +50,12 @@ describe('layout primitives', () => {
     expect(reader).not.toContain('max-w-')
   })
 
+  test('PageSkeleton cards: two columns of cards from small screens, like the Library list', () => {
+    const out = html(<PageSkeleton layout="cards" />)
+    expect(out).toContain('sm:grid-cols-2')
+    expect(out.split('data-slot="skeleton"').length - 1).toBe(2 + 4) // title + description + 4 cards
+  })
+
   test('PageSkeleton bodyOnly: just the shapes, for under a header that stays on screen', () => {
     const out = html(<PageSkeleton layout="grid" bodyOnly />)
     expect(out).toContain('role="status"')
