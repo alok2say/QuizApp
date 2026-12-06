@@ -505,6 +505,18 @@ green (124 tests, lint, tsc, build). Dev server was running on :3000.
   - `IMMEDIATE` feedback mode.
   - The Home "Events" section.
   - PDFs downloaded from a server.
+  - Analytics 12-month retention clean-up (parked 2026-12-06). Delete
+    `analytics.events` rows older than 12 months, optionally rolling
+    them up into daily totals first, so the Supabase free tier (500 MB
+    for the whole database) isn't filled. To settle when it's taken up:
+    - how it runs: an `npx analytics prune` command, or a scheduled job
+      such as a Vercel cron or a Supabase `pg_cron` task;
+    - whether to keep daily totals, and what happens to
+      `analytics.identities`;
+    - an index on `received_at`/`occurred_at` for the delete and for
+      the admin home's `max(received_at)`.
+    Design context: `docs/ANALYTICS_FRAMEWORK.md` ("How much space it
+    takes").
 - Test data left in the dev DB:
   - An open Sample Quiz attempt for `quiztest.user`
     (`cmvxdust7004pqqsi3hi8of0h`).
