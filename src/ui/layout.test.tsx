@@ -49,4 +49,11 @@ describe('layout primitives', () => {
     expect(reader).toContain('flex-1')
     expect(reader).not.toContain('max-w-')
   })
+
+  test('PageSkeleton bodyOnly: just the shapes, for under a header that stays on screen', () => {
+    const out = html(<PageSkeleton layout="grid" bodyOnly />)
+    expect(out).toContain('role="status"')
+    expect(out).not.toContain('<main')
+    expect(out).not.toContain('h-9 w-56') // no title placeholder
+  })
 })

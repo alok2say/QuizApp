@@ -1154,4 +1154,20 @@ login, and `/admin/codes` to manage the list.
   brings the finished page, so the spinner is the feedback. Checked on the
   production build: 3:01 pm became 3:02 pm, URL `/admin`, no console errors.
 
+## Skeleton while "Refresh now" runs (2026-12-06)
+
+- **Why the first version showed none:** the action redirected, and the
+  redirect's response carries the finished page, so there was no moment
+  for a skeleton.
+- **Now driven from the browser:** the action only forgets the server's
+  cached numbers; the button then calls `router.refresh()` inside a
+  `useTransition`. `pending` stays true until the refreshed page has
+  arrived, and `AdminRefreshBody` shows `PageSkeleton bodyOnly` under the
+  header until then. The title and the "Numbers from" line stay visible.
+- **Measured on the production build:** the skeleton appeared 7.5 ms after
+  the tap and gave way to fresh numbers at ~670 ms (3:28 pm → 3:29 pm).
+- **No browser cache:** Next's `staleTimes.dynamic` would apply to every
+  per-request page (quizzes, leaderboard, profile), not just admin, so the
+  user chose to keep only the 3-minute server cache.
+
 <!-- Continue appending one entry per step as we go. -->

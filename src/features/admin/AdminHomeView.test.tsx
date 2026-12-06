@@ -2,6 +2,7 @@ import { renderToStaticMarkup, renderToString } from 'react-dom/server'
 import { describe, expect, test, vi } from 'vitest'
 
 vi.mock('@/lib/admin/refreshStats', () => ({ refreshAdminStats: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 import { AdminHomeStreamed, AdminHomeView } from './AdminHomeView'
 import type { AdminOverview } from '@/lib/admin/loadOverview'
 

@@ -7,7 +7,7 @@ import { STATS_TTL_MS, type HealthStatus } from '@/lib/admin/overview'
 import { formatDate, formatTime } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { IconBadge, Page, PageHeader, PageSkeleton, type Tone } from '@/ui'
-import { RefreshStatsButton } from './RefreshStatsButton'
+import { AdminRefreshBody, AdminRefreshProvider, RefreshStatsButton } from './RefreshStatsButton'
 
 const STATUS: Record<HealthStatus, { word: string; dot: string }> = {
   ok: { word: 'OK', dot: 'bg-success' },
@@ -47,7 +47,8 @@ export function AdminHomeView({ overview }: { overview: AdminOverview }) {
   ]
 
   return (
-    <Page width="wide">
+    <AdminRefreshProvider>
+      <Page width="wide">
       <PageHeader
         title="Admin"
         description={
@@ -60,105 +61,108 @@ export function AdminHomeView({ overview }: { overview: AdminOverview }) {
         }
       />
 
-      <ul className="mb-10 grid gap-4 md:grid-cols-3">
-        {tools.map((tool) => (
-          <li key={tool.href}>
-            <Link
-              href={tool.href}
-              className="block h-full rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <Card className="h-full transition-colors hover:bg-muted">
-                <CardHeader className="gap-4">
-                  <IconBadge icon={tool.icon} tone={tool.tone} />
-                  <CardTitle>
-                    <h2 className="text-xl">{tool.title}</h2>
-                  </CardTitle>
-                  <CardDescription>{tool.text}</CardDescription>
-                  <p className="text-sm font-medium tabular-nums">{tool.count}</p>
-                </CardHeader>
-              </Card>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <AdminRefreshBody>
+        <ul className="mb-10 grid gap-4 md:grid-cols-3">
+          {tools.map((tool) => (
+            <li key={tool.href}>
+              <Link
+                href={tool.href}
+                className="block h-full rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <Card className="h-full transition-colors hover:bg-muted">
+                  <CardHeader className="gap-4">
+                    <IconBadge icon={tool.icon} tone={tool.tone} />
+                    <CardTitle>
+                      <h2 className="text-xl">{tool.title}</h2>
+                    </CardTitle>
+                    <CardDescription>{tool.text}</CardDescription>
+                    <p className="text-sm font-medium tabular-nums">{tool.count}</p>
+                  </CardHeader>
+                </Card>
+              </Link>
+            </li>
+          ))}
+        </ul>
 
-      <div className="grid gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Platform health</h2>
-            </CardTitle>
-            <CardDescription>Checked when this page loaded.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <ul className="grid gap-3 sm:grid-cols-3">
-              {health.map((check) => (
-                <li key={check.name} className="flex items-start gap-3 rounded-lg border p-3">
-                  <span aria-hidden="true" className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', STATUS[check.status].dot)} />
-                  <div className="min-w-0">
-                    <p className="font-medium">
-                      {check.name}: <span className="font-normal">{STATUS[check.status].word}</span>
-                    </p>
-                    <p className="text-sm text-muted-foreground break-words">{check.detail}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Usage</h2>
-            </CardTitle>
-            <CardDescription>Active means logged in and did something. Days are counted in IST.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {platform || cards ? (
-              <dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                {platform && (
-                  <>
-                    <Tile label="DAU" value={String(platform.dau)} note="active today" />
-                    <Tile label="MAU" value={String(platform.mau)} note="active in 30 days" />
-                    <Tile label="DAU/MAU" value={platform.mau ? `${Math.round((platform.dau / platform.mau) * 100)}%` : '—'} note="how often they return" />
-                  </>
-                )}
-                {cards && <Tile label="Registered users" value={String(cards.users)} note={`+${cards.usersNew7d} this week`} />}
-                {platform && (
-                  <Tile
-                    label="Visitors"
-                    value={String(platform.visitorsTotal)}
-                    note={`${platform.visitors30d} in 30 days · browsers, since ${platform.firstEventAt ? formatDate(platform.firstEventAt) : 'tracking began'}`}
-                  />
-                )}
-              </dl>
-            ) : null}
-            {!platform && <p className="mt-4 text-sm text-muted-foreground">Usage numbers are unavailable: analytics can&apos;t be read right now.</p>}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>
-              <h2>Executive summary</h2>
-            </CardTitle>
-            <CardDescription>The last 7 days compared with the 7 days before.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {summary ? (
-              <ul className="grid list-disc gap-2 pl-5">
-                {summary.map((line) => (
-                  <li key={line}>{line}</li>
+        <div className="grid gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Platform health</h2>
+              </CardTitle>
+              <CardDescription>Checked when this page loaded.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ul className="grid gap-3 sm:grid-cols-3">
+                {health.map((check) => (
+                  <li key={check.name} className="flex items-start gap-3 rounded-lg border p-3">
+                    <span aria-hidden="true" className={cn('mt-1.5 size-2.5 shrink-0 rounded-full', STATUS[check.status].dot)} />
+                    <div className="min-w-0">
+                      <p className="font-medium">
+                        {check.name}: <span className="font-normal">{STATUS[check.status].word}</span>
+                      </p>
+                      <p className="text-sm text-muted-foreground break-words">{check.detail}</p>
+                    </div>
+                  </li>
                 ))}
               </ul>
-            ) : (
-              <p className="text-sm text-muted-foreground">The summary is unavailable: analytics can&apos;t be read right now.</p>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Usage</h2>
+              </CardTitle>
+              <CardDescription>Active means logged in and did something. Days are counted in IST.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {platform || cards ? (
+                <dl className="grid grid-cols-2 gap-4 lg:grid-cols-5">
+                  {platform && (
+                    <>
+                      <Tile label="DAU" value={String(platform.dau)} note="active today" />
+                      <Tile label="MAU" value={String(platform.mau)} note="active in 30 days" />
+                      <Tile label="DAU/MAU" value={platform.mau ? `${Math.round((platform.dau / platform.mau) * 100)}%` : '—'} note="how often they return" />
+                    </>
+                  )}
+                  {cards && <Tile label="Registered users" value={String(cards.users)} note={`+${cards.usersNew7d} this week`} />}
+                  {platform && (
+                    <Tile
+                      label="Visitors"
+                      value={String(platform.visitorsTotal)}
+                      note={`${platform.visitors30d} in 30 days · browsers, since ${platform.firstEventAt ? formatDate(platform.firstEventAt) : 'tracking began'}`}
+                    />
+                  )}
+                </dl>
+              ) : null}
+              {!platform && <p className="mt-4 text-sm text-muted-foreground">Usage numbers are unavailable: analytics can&apos;t be read right now.</p>}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>
+                <h2>Executive summary</h2>
+              </CardTitle>
+              <CardDescription>The last 7 days compared with the 7 days before.</CardDescription>
+            </CardHeader>
+            <CardContent>
+              {summary ? (
+                <ul className="grid list-disc gap-2 pl-5">
+                  {summary.map((line) => (
+                    <li key={line}>{line}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-sm text-muted-foreground">The summary is unavailable: analytics can&apos;t be read right now.</p>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </AdminRefreshBody>
     </Page>
+    </AdminRefreshProvider>
   )
 }
 
